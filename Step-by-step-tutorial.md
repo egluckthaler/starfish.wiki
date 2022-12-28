@@ -11,7 +11,7 @@
 
 ## Overview
 
-starfish is organized into three main modules: Gene finder, Element finder, and Region finder. Each has dedicated commands that are typically run sequentially. Many auxiliary commands that provide additional utilities and generate visualizations are also available through the commandline. Several useful stand-alone scripts are located in the `/scripts` directory. 
+```starfish``` is organized into three main modules: Gene finder, Element finder, and Region finder. Each has dedicated commands that are typically run sequentially. Many auxiliary commands that provide additional utilities and generate visualizations are also available through the commandline. Several useful stand-alone scripts are located in the `/scripts` directory. 
 
 <img
   src="https://github.com/egluckthaler/starfish/blob/main/assets/starfishWorkflow.png"
@@ -23,12 +23,12 @@ NB: many commands produce checkpoint files that are useful for restarting an int
 
 ## Prepare workspace
 
-activate the starfish conda environment:
+activate the ```starfish``` conda environment:
 ```
 conda activate starfish
 ```
 
-navigate to the starfish example data directory:
+navigate to the ```starfish``` example data directory:
 ```
 cd examples/
 ```
@@ -171,7 +171,7 @@ starfish pair-viz -m all -t empty -T 2 -A nucmer -a ome2assembly.txt -b elementF
 
 ## Region finder module
 
-The final step of starfish involves situating elements and insertion sites into homologous genomic regions so we know whether insertions are shared across individuals or not. We leverage two types of orthologous relationships: between elements and between all genes across all genomes.
+The final step of a ```starfish``` analysis involves situating elements and insertion sites into homologous genomic regions so we know whether insertions are shared across individuals or not. We leverage two types of orthologous relationships: between elements and between all genes across all genomes.
 
 You can group elements together based solely on the orthology of their captains. However, since captains from the same ortholog family often have different cargo haplotypes, I recommend using a combination of captain families and cargo haplotypes to group elements by "family:haplotype" combinations. 
 
