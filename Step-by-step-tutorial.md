@@ -17,7 +17,7 @@
   src="https://github.com/egluckthaler/starfish/blob/main/assets/starfishWorkflow.png"
   style="display: center; margin: 0 auto; max-width: 400px">
 
-We have provided example data from [*Gluck-Thaler et al.* 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* and 1 *Starship Defiant* insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have followed the [installation instructions](https://github.com/egluckthaler/starfish/wiki/Installation) and have further installed ```mmseqs2``` into the ```starfish``` conda environment. The tutorial takes ~25 min with 2 processors. 
+We have provided example data from [*Gluck-Thaler et al.* 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* and 1 *Starship Defiant* insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have followed the [installation instructions](https://github.com/egluckthaler/starfish/wiki/Installation). The tutorial takes ~25 min with 2 processors. 
 
 NB: many commands produce checkpoint files that are useful for restarting an interrupted analysis. Simply remove these \*.checkpoint files to start an analysis from scratch. 
 
