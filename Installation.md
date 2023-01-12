@@ -18,7 +18,7 @@ cd starfish/
 then use conda to install other dependencies into a new, dedicated environment:
 
 ```
-conda install --file meta.yaml
+conda env create --file starfish.yml
 ```
 
 activate the new conda environment anytime you want to use starfish:
