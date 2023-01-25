@@ -27,7 +27,7 @@ activate the new conda environment anytime you want to use starfish:
 conda activate starfish
 ```
 
-starfish uses a customized version of ```cnef``` by \([Ayad et al. 2017](https://pubmed.ncbi.nlm.nih.gov/30423090/)
+starfish uses a customized version of ```cnef``` by [Ayad et al. 2017](https://pubmed.ncbi.nlm.nih.gov/30423090/)
 
 download CNEFinder and remove unnecessary test data:
 
