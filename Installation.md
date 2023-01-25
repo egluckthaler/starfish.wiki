@@ -27,6 +27,37 @@ activate the new conda environment anytime you want to use starfish:
 conda activate starfish
 ```
 
+starfish uses a customized version of ```cnef``` by \([Ayad et al. 2017](https://pubmed.ncbi.nlm.nih.gov/30423090/)
+
+download CNEFinder and remove unnecessary test data:
+
+```
+git clone https://github.com/lorrainea/CNEFinder.git
+cd CNEFinder/
+rm -r Experiments/
+```
+
+replace cnef.cc with a custom version and pre-install libraries:
+
+```
+rm cnef.cc
+cp ../scripts/cneff.cc .
+./pre-install.sh
+```
+
+If using a linux machine, compile CNEFinder as follows:
+
+```
+make -f Makefile
+```
+
+If using Mac OS, compile CNEFinder as follows:
+
+```
+brew install gcc --without-multilib
+make -f Makefile_M
+```
+
 finally, add the following lines to your $HOME/.bash_profile:
 
 ```
