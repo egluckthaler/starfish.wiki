@@ -62,9 +62,19 @@ parse the provided eggnog mapper annotations (NB the format of the output file h
 cut -f1,12  ann/*emapper.annotations | grep -v  '#' | grep -v -P '\t-' | perl -pe 's/\t/\tEMAP\t/' | grep -vP '\tNA' > ann/macph6.gene2emap.txt
 ```
 
-retrieve the best eggnog ortholog group per sequence and convert to mcl format:
+retrieve the narrowest eggnog ortholog group per sequence and convert to mcl format:
 ```
 cut -f1,10 ann/*emapper.annotations | grep -v '#' | perl -pe 's/^([^\s]+?)\t([^\|]+).+$/\1\t\2/' > ann/macph6.gene2og.txt
+
+```
+
+Important! Note that the above command only works with older emapper annotation output, such as the output provided as part of this tutorial. In order to parse the output from more recent versions of emapper, you must use the following command to retrieve the narrowest eggnog ortholog group per sequence:
+```
+cut -f1,5 ann/*emapper.annotations | grep -v '#' | perl -pe 's/(^.+?)\t.+,([^,]+)$/\1\t\2/' | perl -pe 's/@/\t/' > ann/macph6.gene2og.txt
+```
+
+convert to .mcl format:
+```
 ../scripts/geneOG2mclFormat.pl -i ann/macph6.gene2og.txt -o ann/
 ```
 
