@@ -27,26 +27,21 @@ TIP: If you set up ```starfish```'s command auto-completion, you can use the tab
 
 ## *Starship* classification framework
 
-*Starships* are primarily classified by the phylogenetic placement of their captain into a taxonomic Group and Class within the "Captain" superfamily of tyrosine recombinases (Gluck-Thaler and Vogan 2023). There are currently 13 recognized Groups which contain multiple Classes. Elements from the same class typically share the same target site, although may carry different cargo.
+*Starships* are currently classified into 11 phylogenetic families that are named after the first element in that family to be described (Gluck-Thaler and Vogan 2023). Membership to a family is determined based on the placement of the captain YR in the YR reference phylogeny. Each family is further subdivided into element “naves” (“navis”, singular; latin for “ship”) based on orthology relationships between captain YRs. Elements from the same navis typically have the same target site, although may carry different cargo. It is therefore often useful to further group *Starships* into 'haplotypes' based on pairwise k-mer or sequence-based similarities between their cargo sequences (see ```starfish sim``` and ```starfish group```). This lets you distinguish between elements piloted by closely related captains but that carry different cargo. 
 
-| Superfamily | Group | Class |
+| Superfamily | Family | Navis |
 |:---|:---|:---|
-|captain| group 1.1 | |	|
-|| group 1.1 | e.g., *Phoenix* |
-|| group 1.2 | e.g., *HEPHAESTUS* |
-|| group 1.3 | |
-|| group 1.4 | |
-|| group 1.5 | e.g., *Prometheus*|
-|| group 2.1 | e.g., *Enterprise* |
-|| group 2.2 | e.g., *Galactica* |
-|| group 2.3 | |
-|| group 3.1 | |
-|| group 3.2 | |
-|| group 3.3 | |
-|| group 3.4 | e.g., *Voyager* |
-|| group 3.5 | |
-
-It is often useful to further group *Starships* into analysis-specific 'Haplotypes' based on pairwise k-mer similarities between their cargo sequences (see ```starfish sim``` and ```starfish group```). This lets you distinguish between elements piloted by closely related captains but that carry different cargo. 
+|Starship| Phoenix | e.g., *Horizon* |
+|| Hephaestus | e.g., *Mithridate* |
+|| Tardis | |
+|| Serenity | |
+|| Prometheus | e.g., *Chrysaor* |
+|| Enterprise | |
+|| Galactica| e.g., *Defiant* |
+|| Moya | |
+|| Arwing | |
+|| Voyager | e.g., *Voyager* |
+|| Family 11 | |
 
 ## Formatting requirements
 
