@@ -8,10 +8,10 @@ TIP: If you set up ```starfish```'s command auto-completion, you can use the tab
 
 | Term | Description |
 |:---|:---|
-|captain| a tyrosine recombinase (tyr/YR) belonging to the "Captain" superfamily of fungal DNA transposons|
-|unaffiliated captain| a captain not associated with a mobile genetic element|
+|captain| a tyrosine recombinase (tyr/YR) belonging to the *Starship* superfamily of fungal DNA transposons|
+|unaffiliated captain| a captain not associated with a cargo-carrying mobile element|
 |cargo| all sequence within a *Starship* excluding the captain|
-|*Starship*| a mobile genetic element that consists of a captain tyr at the 5' end and some length of cargo sequence downstream from the captain. Typically bounded by direct repeats and occasionally by terminal inverted repeats| 
+|*Starship*| a mobile genetic element that consists of a captain YR at the 5' end and some length of cargo sequence downstream from the captain. Typically bounded by direct repeats and occasionally by terminal inverted repeats| 
 |neighbourhood| a group of 1 or more genes located within some arbitrary distance of each other in a genome. Output by ```starfish sketch```|
 |empty/insertion site| a site that is missing an element in one genome but contains an element in at least 1 other genome. Can either be 'clean', in the case where the site consists of the known target site of the element, or messy, where no target site is identifiable. Messy sites are typically much longer than clean sites|
 |homologous genomic region| a region within one genome that is homologous with at least 1 other region in another genome. In the case of ```starfish dereplicate```, homology between regions is determined through a user-defined threshold of conserved gene orthogroups|
@@ -27,7 +27,7 @@ TIP: If you set up ```starfish```'s command auto-completion, you can use the tab
 
 ## *Starship* classification framework
 
-*Starships* are currently classified into 11 phylogenetic families that are named after the first element in that family to be described (Gluck-Thaler and Vogan 2023). Membership to a family is determined based on the placement of the captain YR in the YR reference phylogeny. Each family is further subdivided into element “naves” (“navis”, singular; latin for “ship”) based on orthology relationships between captain YRs. Elements from the same navis typically have the same target site, although may carry different cargo. It is therefore often useful to further group *Starships* into 'haplotypes' based on pairwise k-mer or sequence-based similarities between their cargo sequences (see ```starfish sim``` and ```starfish group```). This lets you distinguish between elements piloted by closely related captains but that carry different cargo. 
+*Starships* are currently classified into 11 phylogenetic families that are named after the first element in that family to be described (Gluck-Thaler and Vogan 2023). Membership to a family is determined based on the placement of the captain in the YR reference phylogeny. Each family is further subdivided into element “naves” (“navis”, singular; latin for “ship”) based on orthology relationships between captain YRs. Elements from the same navis typically have the same target site, although may carry different cargo. It is therefore often useful to further group *Starships* into 'haplotypes' based on pairwise k-mer or sequence-based similarities between their cargo sequences (see ```starfish sim``` and ```starfish group```). This lets you distinguish between elements piloted by closely related captains but that carry different cargo. 
 
 | Superfamily | Family | Navis |
 |:---|:---|:---|
