@@ -41,7 +41,7 @@ replace cnef.cc with a custom version and pre-install libraries:
 
 ```
 rm cnef.cc
-cp ../scripts/cneff.cc .
+cp ../scripts/cnef.cc .
 ./pre-install.sh
 ```
 
