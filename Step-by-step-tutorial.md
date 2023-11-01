@@ -89,7 +89,7 @@ mkdir geneFinder
 
 *de novo* annotate tyrs with the provided YR HMM and amino acid queries (~10min):
 ```
-starfish annotate -T 2 -x macpha6_tyr -a ome2assembly.txt -g macpha6.gff3 -p ../database/YRsuperfams.p1-512.hmm -P ../database/YRsuperfamRefs.faa -i tyr -o geneFinder/
+starfish annotate -T 2 -x macpha6_tyr -a ome2assembly.txt -g ome2gff.txt -p ../database/YRsuperfams.p1-512.hmm -P ../database/YRsuperfamRefs.faa -i tyr -o geneFinder/
 ```
 
 you should observe the following printed output:
