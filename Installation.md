@@ -59,8 +59,8 @@ export PATH=$PATH:$HOME/starfish/CNEFinder/
 starfish comes with a command auto-completion, which can be activated by adding these additional lines to your $HOME/.bash_profile:
 
 ```
-if [ -f $HOME/starfish/util/bash-completion.sh ]; then
-    source $HOME/starfish/util/bash-completion.sh
+if [ -f $HOME/starfish/aux/bash-completion.sh ]; then
+    source $HOME/starfish/aux/bash-completion.sh
 fi
 ```
 
