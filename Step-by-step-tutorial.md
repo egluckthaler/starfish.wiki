@@ -28,9 +28,10 @@ activate the ```starfish``` conda environment:
 conda activate starfish
 ```
 
-navigate to the ```starfish``` example data directory:
+copy the ```starfish``` example data directory to a new test directory:
 ```
-cd examples/
+cp -r examples/ test/
+cd test/
 ```
 
 create ome2\*.txt files detailing the absolute path to each genome's gff3 and assembly:
