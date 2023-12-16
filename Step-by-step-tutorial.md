@@ -254,7 +254,7 @@ the gggenomes script printed out by default should accomodate most regions. But 
 
 #### Key output files
 
-* \*.mat files contain matrix-formatted data useful for visualizing alongside phylogenetic trees (e.g., using ```scripts/mat2tree.py```). 
+* \*.mat files contain matrix-formatted data useful for visualizing alongside phylogenetic trees (e.g., using ```scripts/mat2tree.py```). To aid with heatmap-based visualizations, the *.genome.mat file uses '-1' to represent the presence of an empty side, '2' to represent the presence of an element, '1' to represent the presence of a fragmented element, and '0' to represent missing data. 
 * \*.sim files contain pairwise jaccard similarities between different regions and haplotypes within regions that among other things, will be useful for logically arranging haplotypes within synteny plots. 
 * the \*.dereplicated.txt file contains metadata about the elements present in each region, including the 'reference' element which is defined as the longest element whose predicted insertion site is found within the region. 
 * the \*.regions.txt file contains metadata about  the element, empty, and fragmented haplotypes found in each region. 
