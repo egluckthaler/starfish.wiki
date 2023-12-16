@@ -29,19 +29,10 @@ conda activate starfish
 
 starfish uses a customized version of ```cnef``` by [Ayad et al. 2017](https://pubmed.ncbi.nlm.nih.gov/30423090/)
 
-download CNEFinder and remove unnecessary test data:
+download a modified version of CNEFinder:
 
 ```
-git clone https://github.com/lorrainea/CNEFinder.git
-cd CNEFinder/
-rm -r Experiments/
-```
-
-replace cnef.cc with a custom version and pre-install libraries:
-
-```
-rm cnef.cc
-cp ../scripts/cnef.cc .
+git clone https://github.com/egluckthaler/CNEFinder_starfish.git
 ./pre-install.sh
 ```
 
