@@ -77,7 +77,7 @@ export PATH=$PATH:/path/to/starfish/directory/bin/
 export PATH=$PATH:/path/to/CNEFinder/directory/
 ```
 
-starfish comes with a command auto-completion, which can be activated by adding these additional lines to your .bash_profile or .bashrc (note: will only work if starfish is accessible on the commandline as soon as you log in):
+starfish comes with a command auto-completion, which can be activated by adding these additional lines to your .bash_profile or .bashrc (note: will only work if starfish is accessible on the commandline as soon as you log in and requires that the package bash-completion is installed):
 
 ```
 
