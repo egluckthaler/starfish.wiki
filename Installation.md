@@ -8,6 +8,36 @@
 
 ## Main workflow and dependencies
 
+# install via anaconda (recommended):
+
+create a new conda environment:
+
+```
+conda create -n starfish python=3.8
+```
+
+make sure conda config channels have the right priorities:
+
+```
+conda config --add channels bioconda
+conda config --add channels conda-forge
+```
+
+activate environment and install:
+
+```
+conda activate starfish
+conda install -c egluckthaler starfish
+```
+
+make sure this environment is activated anytime you want to use starfish:
+
+```
+conda activate starfish
+```
+
+# alternatively, install via git:
+
 start by cloning the latest version of this github repository:
 
 ```
@@ -29,38 +59,30 @@ conda activate starfish
 
 starfish uses a customized version of ```cnef``` by [Ayad et al. 2017](https://pubmed.ncbi.nlm.nih.gov/30423090/)
 
-download a modified version of CNEFinder:
-
 ```
-git clone https://github.com/egluckthaler/CNEFinder_starfish.git
+cd CNEFinder/
 ./pre-install.sh
 ```
 
-If using a linux machine, compile CNEFinder as follows:
+compile CNEFinder as follows (only works for linux machines):
 
 ```
 make -f Makefile
 ```
 
-If using Mac OS, compile CNEFinder as follows:
+finally, add the following lines to your .bash_profile or .bashrc (replace the placeholder paths with the absolute paths to the requested directories on your machine):
 
 ```
-brew install gcc --without-multilib
-make -f Makefile_M
+export PATH=$PATH:/path/to/starfish/directory/bin/
+export PATH=$PATH:/path/to/CNEFinder/directory/
 ```
 
-finally, add the following lines to your $HOME/.bash_profile:
+starfish comes with a command auto-completion, which can be activated by adding these additional lines to your .bash_profile or .bashrc (note: will only work if starfish is accessible on the commandline as soon as you log in):
 
 ```
-export PATH=$PATH:$HOME/starfish/
-export PATH=$PATH:$HOME/starfish/CNEFinder/
-```
 
-starfish comes with a command auto-completion, which can be activated by adding these additional lines to your $HOME/.bash_profile:
-
-```
-if [ -f $HOME/starfish/aux/bash-completion.sh ]; then
-    source $HOME/starfish/aux/bash-completion.sh
+if [ -f $(dirname "$(which starfish)")/../aux/bash-completion.sh ]; then
+    source $(dirname "$(which starfish)")/../aux/bash-completion.sh
 fi
 ```
 
