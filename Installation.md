@@ -8,7 +8,7 @@
 
 ## Main workflow and dependencies
 
-# install via anaconda (recommended):
+### install via anaconda (recommended):
 
 create a new conda environment:
 
@@ -36,7 +36,7 @@ make sure this environment is activated anytime you want to use starfish:
 conda activate starfish
 ```
 
-# alternatively, install via git:
+### alternatively, install via git:
 
 start by cloning the latest version of this github repository:
 
