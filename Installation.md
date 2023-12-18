@@ -8,7 +8,7 @@
 
 ## Main workflow and dependencies
 
-### install via anaconda (recommended):
+### Option 1: install via anaconda (recommended)
 
 set conda config channels to the right priorities:
 
@@ -30,7 +30,13 @@ make sure this environment is activated anytime you want to use starfish:
 conda activate starfish
 ```
 
-### alternatively, install via git:
+### Option 2: pull apptainer image
+
+```
+apptainer pull starfish.sif oras://ghcr.io/egluckthaler/starfish:latest
+```
+
+### Option 3: clone repo via git
 
 start by cloning the latest version of this github repository:
 
