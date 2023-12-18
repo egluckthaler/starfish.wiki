@@ -10,13 +10,7 @@
 
 ### install via anaconda (recommended):
 
-create a new conda environment:
-
-```
-conda create -n starfish python=3.8
-```
-
-make sure conda config channels have the right priorities:
+set conda config channels to the right priorities:
 
 ```
 conda config --add channels bioconda
@@ -24,11 +18,10 @@ conda config --add channels conda-forge
 conda config --set channel_priority strict
 ```
 
-activate environment and install:
+create a new conda environment with starfish:
 
 ```
-conda activate starfish
-conda install -c egluckthaler starfish
+conda create -c egluckthaler -n starfish python=3.8 starfish
 ```
 
 make sure this environment is activated anytime you want to use starfish:
