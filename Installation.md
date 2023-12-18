@@ -19,15 +19,16 @@ conda create -n starfish python=3.8
 make sure conda config channels have the right priorities:
 
 ```
-conda config --add channels bioconda
+conda config --add channels egluckthaler
 conda config --add channels conda-forge
+conda config --add channels bioconda
 ```
 
 activate environment and install:
 
 ```
 conda activate starfish
-conda install -c egluckthaler starfish
+conda install starfish
 ```
 
 make sure this environment is activated anytime you want to use starfish:
