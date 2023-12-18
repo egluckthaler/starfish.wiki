@@ -21,7 +21,6 @@ make sure conda config channels have the right priorities:
 ```
 conda config --add channels bioconda
 conda config --add channels conda-forge
-conda config --add channels egluckthaler
 conda config --set channel_priority strict
 ```
 
@@ -29,7 +28,7 @@ activate environment and install:
 
 ```
 conda activate starfish
-conda install starfish
+conda install -c egluckthaler starfish
 ```
 
 make sure this environment is activated anytime you want to use starfish:
