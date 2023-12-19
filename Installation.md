@@ -30,10 +30,18 @@ make sure this environment is activated anytime you want to use starfish:
 conda activate starfish
 ```
 
-### Option 2: pull apptainer image
+### Option 2: pull apptainer (singularity) image
+
+using apptainer:
 
 ```
 apptainer pull starfish.sif oras://ghcr.io/egluckthaler/starfish:latest
+```
+
+or using singularity:
+
+```
+singularity pull oras://ghcr.io/egluckthaler/starfish:latest
 ```
 
 ### Option 3: clone repo via git
