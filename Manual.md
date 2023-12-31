@@ -1,6 +1,6 @@
 # Introduction
 
-This manual describes important details and considerations for each command in the ```starfish``` workflow. Additional utility scripts in the ```scripts/``` directory are not explained here but rather have in-built manuals. 
+This manual describes important details and considerations for each command in the ```starfish``` workflow. Additional utility scripts in the ```aux/``` directory are not explained here but rather have in-built manuals. 
 
 TIP: If you set up ```starfish```'s command auto-completion, you can use the tab key to auto-complete commands and quickly access the ```-h``` option, which brings up a concise help menu.
 
@@ -32,16 +32,16 @@ TIP: If you set up ```starfish```'s command auto-completion, you can use the tab
 | Superfamily | Family | Navis |
 |:---|:---|:---|
 |Starship| Phoenix | e.g., *Horizon* |
-|| Hephaestus | e.g., *Mithridate* |
-|| Tardis | |
-|| Serenity | |
-|| Prometheus | e.g., *Chrysaor* |
-|| Enterprise | |
-|| Galactica| e.g., *Defiant* |
-|| Moya | |
-|| Arwing | |
-|| Voyager | e.g., *Voyager* |
-|| Family 11 | |
+|Starship| Hephaestus | e.g., *Mithridate* |
+|Starship| Tardis | |
+|Starship| Serenity | |
+|Starship| Prometheus | e.g., *Chrysaor* |
+|Starship| Enterprise | |
+|Starship| Galactica| e.g., *Defiant* |
+|Starship| Moya | |
+|Starship| Arwing | |
+|Starship| Voyager | e.g., *Voyager* |
+|Starship| Family 11 | |
 
 ## Formatting requirements
 
@@ -90,8 +90,10 @@ Required:
 Required, with defaults:
 -s, --separator   STR    character separating genomeID from featureID.
                          (default: '_')
--n, --nameField   STR    GFF3 attribute field where gene features are named.
+-n, --nameField   STR    GFF attribute field where features are named.
                          (default: 'Name=')
+--targetFeat      STR    feature to parse from GFF file
+                         (default: mRNA)
 -t, --tempdir     DIR    directory for writing temporary files.
                          (default: --outdir)
 -T, --threads     INT    number of threads to use for parallel processes.
@@ -102,7 +104,7 @@ Required, with defaults:
                          (default: '--max -E 0.001')
 
 Optional:
--g, --gff         FILE   GFF3 file containing gene coordinates from all assemblies.
+-g, --gff         FILE   2 column tsv: genome code, path to GFF.
 --noCheck                skip format checking.
 -f, --force              force all steps, instead of skipping if output already exists.
 -h, --help               print more details and exit.
@@ -135,15 +137,17 @@ Required:
 Required, with defaults:
 -s, --separator   STR    character separating genomeID from featureID.
                          (default: '_')
--n, --nameField   STR    GFF3 attribute field where gene features are named.
+-n, --nameField   STR    GFF attribute field where features are named.
                          (default: 'Name=')
+--targetFeat      STR    feature to parse from GFF file
+                         (default: mRNA)
 
 At least one pair of old and new files:
--g, --oldGff      FILE   GFF3 file of existing gene coordinates.
--G, --newGff      FILE   GFF3 file of new gene coordinates.
--p, --oldProtein  FILE   FASTA file of existing amino acid sequences.
+-g, --oldGff      FILE   GFF file of existing feature coordinates.
+-G, --newGff      FILE   GFF file of new coordinates output by starfish annotate.
+-p, --oldProtein  FILE   FASTA file of existing AA sequences.
                          (matching -g)
--P, --newProtein  FILE   FASTA file of new amino acid sequences.
+-P, --newProtein  FILE   FASTA file of new AA sequences output by starfish annotate.
                          (matching -G)
 -a, --oldAnn      FILE   3 column tsv: sequenceID (matching -g), fieldID, ann.
 -A, --newAnn      FILE   3 column tsv: sequenceID (matching -G), fieldID, ann.
@@ -163,13 +167,13 @@ Annotation tsv files can have multiple entries per gene. Genes with multiple ent
 ```
 usage: starfish sketch [args]
 
-identify genomic neighbourhoods containing genes of interest.
+identify genomic neighborhoods containing genes of interest.
 
 Required:
 -q, --queries     FILE   2 column tsv: geneID of interest, tag.
--g, --gff         FILE   2 column tsv: genome code, path to GFF.
+-g, --gff         FILE   2 column tsv: genomeID, path to GFF.
 -m, --merge       INT    max distance to merge query genes, in bp.
--i, --idtag       STR    prefix for naming neighbourhoods.
+-i, --idtag       STR    prefix for naming neighborhoods.
 -x, --prefix      STR    prefix for naming output files.
 -o, --outdir      DIR    output directory.
 
@@ -180,6 +184,8 @@ Required, with defaults:
                          (default: '_')
 -n, --nameField   STR    GFF3 attribute field where gene features are named.
                          (default: 'Name=')
+--targetFeat      STR    feature to parse from GFF file
+                         (default: mRNA)
 
 Optional:
 -r, --rules       FILE   tag-based rules for identifying regions of interest.
@@ -203,7 +209,7 @@ usage: starfish insert [args]
 predict element boundaries and insertion sites. 
  
 Required:
--a, --assembly      FILE   2 column tsv: genome code, path to assembly FASTA.
+-a, --assembly      FILE   2 column tsv: genomeID, path to assembly FASTA.
 -d, --database      PATH   BLAST database containing all assemblies in --assembly.
 -b, --bed           FILE   BED file with coordinates of candidate captains.
                            (output by starfish sketch)
@@ -267,7 +273,7 @@ usage: starfish flank [args]
 annotate flanking repeats at element boundaries.
 
 Required:
--a, --assembly    FILE   2 column tsv: assembly name, path to assembly FASTA.
+-a, --assembly    FILE   2 column tsv: genomeID, path to assembly FASTA.
 -b, --bed         FILE   BED file with insert features of mobile elements.
                          (output by starfish insert)
 -x, --prefix      STR    prefix for naming all output files.
@@ -300,7 +306,7 @@ usage: starfish summarize [args]
 pick element boundaries, identify overlaps, and name sites.
 
 Required:
--a, --assembly    FILE   2 column tsv: assembly name, path to assembly FASTA.
+-a, --assembly    FILE   2 column tsv: genomeID, path to assembly FASTA.
 -b, --bed         FILE   BED file with feature coordinates of mobile elements.
 -x, --prefix      STR    prefix for naming all output files.
 -o, --outdir      DIR    output directory.
@@ -315,8 +321,10 @@ Optional:
 -f, --flank       FILE   singleDR.stats file.
                          (output by starfish flank)
 -g, --gff         FILE   2 column tsv: genome code, path to GFF.
--n, --nameField   STR    GFF3 attribute field where gene features are named.
+-n, --nameField   STR    GFF attribute field where features are named.
                          (default: 'Name=')
+--targetFeat      STR    feature to parse from GFF file
+                         (default: mRNA)
 -A, --ann         FILE   3 column tsv: sequenceID, fieldID, annotation.
                          (for ann field in --bed)
 -t, --tag         FILE   2 column tsv: sequenceID, tag.
@@ -337,7 +345,7 @@ situate element, site, and frag haplotypes in genomic regions using flanking ort
 Required:
 -e, --element       FILE   MCL-formatted group file with element IDs.
                            (e.g., output by starfish group)
--t, --tagged        FILE   BED or GFF3 file of genes commonly found in elements
+-t, --tagged        FILE   BED or GFF file of genes commonly found in elements
                            but not currently associated with any elements.
                            (e.g., non-captain tyrs)
 -F, --feat          FILE   elements.feat file.
@@ -345,15 +353,17 @@ Required:
 -S, --stats         FILE   named.stats file.
                            (output by starfish summarize)
 -O, --orthologs     FILE   MCL-formatted group file of all genes in all genomes.
--g, --gff           FILE   2 column tsv: genome code, path to gene GFF.
+-g, --gff           FILE   2 column tsv: genomeID, path to GFF.
 -x, --prefix        STR    prefix for naming all output files.
 -o, --outdir        DIR    output directory.
 
 Required, with defaults:
 -s, --separator     STR    character separating genomeID from featureID.
                            (default: '_')
--n, --nameField     STR    GFF3 attribute field where gene features are named.
+-n, --nameField     STR    GFF attribute field where features are named.
                            (default: 'Name=')
+--targetFeat        STR    feature to parse from GFF file
+                           (default: mRNA)
 -f, --flanking      INT    number of flanking OGs up- and downstream of
                            neighborhoods for determining region homology.
                            (default: 6)
@@ -415,10 +425,10 @@ Required:
 -o, --outdir        DIR    output directory.
 
 Required, if --type nucl:
--a, --assembly      FILE   2 column tsv: genome code, path to assembly FASTA.
+-a, --assembly      FILE   2 column tsv: genomeID, path to assembly FASTA.
 
 Required, if --type prot:
--p, --protein       FILE   2 column tsv: genome code, path to protein FASTA.
+-p, --protein       FILE   2 column tsv: genomeID, path to protein FASTA.
 
 Required, with defaults:
 --kmer              STR    k-mer size for sourmash.
@@ -445,8 +455,6 @@ usage: starfish group [args]
 sort captains or elements into homologous groups using mcl.
 
 Required:
--m, --mode        STR    clustering algorithm, either 'mcl' or 'apc'.
-                         (apc not currently implemented)
 -s, --sim         FILE   3-column tsv: refID, queID, similarity.
                          (e.g., output by starfish sim)
 -i, --idtag       STR    string used as a prefix to name groups.
@@ -458,7 +466,7 @@ Required, with defaults:
 -T, --threads     INT    number of threads.
                          (default: 1)
 -I, --infl        FLT    inflation paramenter.
-                         (for --mode mcl; default: 1.5)
+                         (default: 1.5)
 
 Optional:
 -f, --feat        FILE   .feat file.
@@ -475,7 +483,7 @@ usage: starfish extend [args]
 extend downstream element boundary using BLASTn alignments.
 
 Required:
--a, --assembly    FILE   2 column tsv with: assembly name, path to assembly FASTA.
+-a, --assembly    FILE   2 column tsv with: genomeID, path to assembly FASTA.
 -q, --query       FILE   BED file with feature coordinates of mobile elements.
                          (output by starfish summarize)
 -t, --target      FILE   BED file with coordinates of candidate captains.
@@ -514,31 +522,40 @@ First, the flanking regions of all unaffiliated captain genes in ```--target``` 
 ```
 usage: starfish augment [args]
 
-de novo gene annotation with metaeuk and a profile database.
+de novo gene annotation with metaeuk and an amino acid database.
 
 Required:
--p, --profdb      FILE   mmseqs2 profile database of interest.
--F, --annField    STR    fieldID in --bed ann column to add new ann to.
--b, --bed         FILE   BED file with neighborhoods or mobile elements.
-                         (output by starfish sketch or summarize)
+-m, --mode        STR    either 'region' or 'contig'
+-d, --db          FILE   mmseqs2 amino acid database of interest.
 -a, --assembly    FILE   2 column tsv with: genomeID, path to assembly FASTA.
 -x, --prefix      STR    prefix for naming all output files.
 -i, --idtag       STR    string used as prefix for predicted gene featureIDs.
 -o, --outdir      DIR    output directory.
 
+Required, if --mode region:
+-F, --annField    STR    fieldID in --bed ann column to add new ann to.
+-b, --bed         FILE   BED file with neighborhoods or mobile elements.
+                         (output by starfish sketch or summarize)
+
 Required, with defaults:
 -s, --separator   STR    character separating genomeID from featureID.
                          (default: '_')
--n, --nameField   STR    GFF3 attribute field where gene features will be named.
+-n, --nameField   STR    GFF attribute field where features are named.
                          (default: 'Name=')
+--targetFeat      STR    feature to parse from GFF file
+                         (default: mRNA)
 -T, --threads     INT    number of threads to use for parallel processes.
-                         (default: 6)
+                         (default: 6)                         
 --metaeukopts     STR    options to pass to metaeuk easy-predict.
                          (default: see -h)
 
+Optional, if --mode contig:
+--bygenome               annotate all contigs from the same genome at once
+--allcontigs             annotate all contigs at once
+
 Optional:
--m, --mappings    FILE   2 column tsv: database entry, annotation.
-                         (entries must be found in --profdb)
+--mappings        FILE   2 column tsv: database entry, annotation.
+                         (entries must be found in --db)
 --noCheck                skip format checking.
 -f, --force              force all steps even if output already exists.
 -h, --help               print more details and exit.
@@ -588,24 +605,31 @@ Only cargo with annotations will be considered. If a gene has multiple annotatio
 ```
 usage: starfish format [args]
 
-format fasta and gff files (assumes genomeIDs assigned).
+format fasta and gff files and databases (assumes genomeIDs assigned).
 
 At least one of the following:
--f, --fasta       FILE   2 column tsv: genomeID, path to fasta file to format.
-                         (can specify multiple times)
--g, --gff         FILE   2 column tsv: genomeID, path to GFF3 file to format.
+-a, --assembly    FILE   2 column tsv: genomeID, path to assembly FASTA.
+-p, --protein     FILE   2 column tsv: genomeID, path to protein FASTA.
+-g, --gff         FILE   2 column tsv: genomeID, path to GFF.
 
 Required, with defaults:
 -s, --separator   STR    character separating genomeID from featureID.
                          (default: '_')
--n, --nameField   STR    GFF3 attribute field where gene features are named.
+-n, --nameField   STR    GFF attribute field where features are named.
                          (default: 'Name=')
+--targetFeat      STR    feature to parse from GFF file
+                         (default: mRNA)
 
 Optional:
+--check                  check file formatting and skip reformatting
+--truncate               truncate sequence headers to max 50 chars
+--gffdb           FILE   print concatenated gffs to FILE
+--assemblydb      STR    create a blastn database with prefix STR
+--proteindb       STR    create a blastp database with prefix STR
 -h, --help               print more details and exit.
 ```
 
-This command will format all sequence names in the supplied fasta and GFF3 files to conform to the formatting expectations of ```starfish```: ```<genomeID><separator><featureID>```. Headers in fasta files, and contigIDs and gene names in GFF3 files are first checked if they already conform to expectations, and are then formatted as necessary. If <separator> characters are already present in a sequence name, they will be removed. Only ```gene``` features will be printed out to the formatted gff. As a sanity check, the format of new files are validated after printing, so they need not be checked for proper formatting again. Reformatted files have the prefix of their parent files and are printed to their the parent file's directory, with the suffix:  ```starfish_format.<file_suffix>```
+This command will format all sequence names in the supplied fasta and GFF3 files to conform to the formatting expectations of ```starfish```: ```<genomeID><separator><featureID>```. It will optionally truncate any sequence header to 50chars or less, because headers longer than this may lead to downstream errors in some of the dependencies. Headers in fasta files, and contigIDs and gene names in GFF3 files are first checked if they already conform to expectations, and are then formatted as necessary. If <separator> characters are already present in a sequence name, they will be removed. Only ```gene``` features will be printed out to the formatted gff. As a sanity check, the format of new files are validated after printing, so they need not be checked for proper formatting again. Reformatted files have the prefix of their parent files and are printed to their the parent file's directory, with the suffix:  ```starfish_format.<file_suffix>```
 
 Each genomeID can only be present once per file provided to ```--fasta``` file, and multiple fasta path files may be provided \(e.g., in the case where both protein fastas and assembly fastas need to be re-formatted\).
 
@@ -646,15 +670,17 @@ Required:
 -b, --bed           FILE   BED file of neighborhoods of interest.
                            (output by starfish sketch)
 -O, --orthologs     FILE   MCL-formatted group file of all genes in all genomes.
--g, --gff           FILE   2 column tsv: genome code, path to gene GFF.
+-g, --gff           FILE   2 column tsv: genomeID, path to GFF.
 -x, --prefix        STR    prefix for naming all output files.
 -o, --outdir        DIR    output directory.
 
 Required, with defaults:
 -s, --separator     STR    character separating genomeID from featureID.
                            (default: '_')
--n, --nameField     STR    GFF3 attribute field where gene features are named.
+-n, --nameField     STR    GFF attribute field where features are named.
                            (default: 'Name=')
+--targetFeat        STR    feature to parse from GFF file
+                           (default: mRNA)
 -f, --flanking      INT    number of flanking OGs up- and downstream of
                            neighborhoods for determining region homology.
                            (default: 6)
@@ -707,7 +733,7 @@ Required:
 -t, --type          STR    subject sequence type, either 'element' or 'empty'.
                            (queries are always elements)
 -A, --aligner       STR    alignment software to use, either 'mafft' or 'nucmer'.
--a, --assembly      FILE   2 column tsv: genome code, path to assembly FASTA.
+-a, --assembly      FILE   2 column tsv: genomeID, path to assembly FASTA.
 -b, --bed           FILE   BED file with feature coordinates of mobile elements.
                            (output by starfish summarize)
 -o, --outdir        DIR    output directory.
@@ -775,11 +801,11 @@ Any element may be aligned to any insertion site present in ```--stats``` using 
 ```
 usage: starfish locus-viz [args]
 
-execute alignments with nucmer and generate synteny schematics with gggenomes.
+execute alignments and generate synteny schematics with gggenomes.
 
 Required:
--m, --mode          STR    either 'region-align', 'element-align' or 'schematic'.
--a, --assembly      FILE   2 column tsv: genome code, path to assembly FASTA.
+-m, --mode          STR    either 'region', 'element' or 'schematic'.
+-a, --assembly      FILE   2 column tsv: genomeID, path to assembly FASTA.
 -b, --bed           FILE   BED file with feature coordinates of mobile elements.
 -x, --prefix        STR    prefix for naming output files.
 -o, --outdir        DIR    output directory.
@@ -794,7 +820,7 @@ Required, with defaults:
 --units             STR    units of .png, either 'cm' or 'in'.
                            (default: in)
 
-Required, if --mode region-align or element-align:
+Required, if --mode region or element:
 -A, --aligner       STR    aligner to use, either 'nucmer' or 'minimap2'.
 --nucmeropts        STR    options to pass to nucmer.
                            (default: \'--mum\')
@@ -803,14 +829,14 @@ Required, if --mode region-align or element-align:
 --minimapopts       STR    options to pass to minimap2.
                            (default: \'-x asm20 -N 0 -c\')
 
-Required, if --mode region-align (all output by starfish dereplicate):
+Required, if --mode region (all output by starfish dereplicate):
 -r, --regions       FILE   regions.txt file.
 -d, --dereplicated  FILE   dereplicated.txt file.
 -j, --jaccard       FILE   haplotype_jaccard.sim file.
 
-Required, if --mode element-align or schematic
+Required, if --mode element or schematic
 -l, --list          FILE   1 column of elementID(s) to visualize.
-                           (order will reflect figure if --mode element-align)
+                           (order will reflect figure if --mode element)
 
 Required, if --mode schematic
 -t, --ticks         INT    length in bp between tick marks scale.
@@ -818,8 +844,10 @@ Required, if --mode schematic
 
 Optional:
 -g, --gff           FILE   2 column tsv: genome code, path to GFF.
--n, --nameField     STR    GFF3 attribute field where gene features are named.
+-n, --nameField     STR    GFF attribute field where features are named.
                            (required if --gff; default: 'Name=')
+--targetFeat        STR    feature to parse from GFF file
+                           (required if --gff; default: mRNA)
 --gc                FILE   BED file with GC content per contig.
                            (e.g., output by /utils/seq-gc.sh)
 --tags              FILE   2 column tsv: geneID, gene tag.
@@ -828,7 +856,8 @@ Optional:
                            (useful if visualizing many genomes)
 --featureID                label all gene models with their featureID.
 --regionOrder              arrange haplotypes as they appear in the regions file.
-                           (for --mode region-align only)
+                           (for --mode region only)
+--nocap                    parse all elements, even if they do not have a captain
 --force                    force all steps even if output already exists.
 -h, --help                 print more details and exit.
 ```
@@ -845,7 +874,7 @@ visualize elements and sites in a genome with circos.
 
 Required:
 -m, --mode        STR    genomes to visualize, either 'all' or 'single'.
--a, --assembly    FILE   2 column tsv: genome code, path to assembly FASTA.
+-a, --assembly    FILE   2 column tsv: genomeID, path to assembly FASTA.
 -b, --bed         FILE   BED file with feature coordinates of mobile elements. 
 -o, --outdir      DIR    output directory.
 
