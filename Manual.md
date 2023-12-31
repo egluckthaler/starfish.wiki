@@ -633,7 +633,7 @@ This command will format all sequence names in the supplied fasta and GFF3 files
 
 Each genomeID can only be present once per file provided to ```--fasta``` file, and multiple fasta path files may be provided \(e.g., in the case where both protein fastas and assembly fastas need to be re-formatted\).
 
-Finally, this script will also remove any ```:```, ```;``` or ```|``` present in the sequence name, because ```:``` is a special character reserved for ```starfish annotate``` and ```;``` and ```|``` will mess up gff parsing and system calls.
+Finally, this script will also remove any ```:```, ```;``` or ```|``` present in the sequence name, because ```:``` is a special character reserved for ```starfish annotate``` and ```;``` and ```|``` will mess up gff parsing and system calls. If a fasta and gff files are provided, this script will check that each sequence in fasta has an entry in the gff, and vice versa and will print out warnings for sequences that are uniquely present in one file.
 
 ## ```format-ncbi```
 ```
