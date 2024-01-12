@@ -8,7 +8,7 @@
 
 ## Main workflow and dependencies
 
-### Option 1: install via anaconda (recommended)
+### Option 1: install via anaconda (recommended; works with linux machines)
 
 set conda config channels to the right priorities:
 
@@ -30,7 +30,7 @@ make sure this environment is activated anytime you want to use starfish:
 conda activate starfish
 ```
 
-### Option 2: pull apptainer (singularity) image
+### Option 2: pull apptainer i.e., singularity image (works on all machines)
 
 using apptainer:
 
@@ -44,7 +44,7 @@ or using singularity:
 singularity pull oras://ghcr.io/egluckthaler/starfish:latest
 ```
 
-### Option 3: clone repo via git
+### Option 3: clone repo via git (works for linux machines)
 
 start by cloning the latest version of this github repository:
 
