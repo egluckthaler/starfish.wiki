@@ -17,9 +17,13 @@
   src="https://github.com/egluckthaler/starfish/blob/main/assets/starfishWorkflow.png"
   style="display: center; margin: 0 auto; max-width: 400px">
 
-We have provided example data from [*Gluck-Thaler et al.* 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* and 1 *Starship Defiant* insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have followed the [installation instructions](https://github.com/egluckthaler/starfish/wiki/Installation). The tutorial takes ~25 min with 2 processors. 
+We have provided example data from [*Gluck-Thaler et al.* 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* and 1 *Starship Defiant* insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have followed the [installation instructions](https://github.com/egluckthaler/starfish/wiki/Installation). The tutorial takes ~25 min with 2 processors. Many commands produce checkpoint files that are useful for restarting an interrupted analysis. Simply remove these \*.checkpoint files to start an analysis from scratch. 
 
-NB: many commands produce checkpoint files that are useful for restarting an interrupted analysis. Simply remove these \*.checkpoint files to start an analysis from scratch. 
+Note that if you want to apply the steps in this tutorial to your own data, you might have to modify some of the commands to take into account the names of your files. For example, the following code only works for gff3 files that end in ```.final.gff3```:
+
+```
+realpath gff3/* | perl -pe 's/^(.+?([^\/]+?).final.gff3)$/\2\t\1/' > ome2gff.txt
+```
 
 ## Prepare workspace
 
