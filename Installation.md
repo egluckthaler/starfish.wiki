@@ -8,7 +8,7 @@
 
 ## Main workflow and dependencies
 
-### Option 1: install via anaconda (recommended; works with linux machines)
+### Option 1: install via anaconda (recommended; works on linux machines)
 
 set conda config channels to the right priorities:
 
@@ -44,7 +44,7 @@ or using singularity:
 singularity pull oras://ghcr.io/egluckthaler/starfish:latest
 ```
 
-### Option 3: clone repo via git (works for linux machines)
+### Option 3: clone repo via git (works on linux machines)
 
 start by cloning the latest version of this github repository:
 
