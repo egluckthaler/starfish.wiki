@@ -97,6 +97,8 @@ mkdir geneFinder
 starfish annotate -T 2 -x macpha6_tyr -a ome2assembly.txt -g ome2gff.txt -p ../db/YRsuperfams.p1-512.hmm -P ../db/YRsuperfamRefs.faa -i tyr -o geneFinder/
 ```
 
+NB: If annotating multiple genes in addition to tyrs, do NOT run this command for different genes using the same output directory. Unique output directories should be used for each gene if annotating multiple genes! Failure to do so will result in unexpected errors. 
+
 you should observe the following printed output:
 ```
 found 1 new tyr genes and 9 tyr genes that overlap with 11 existing genes
