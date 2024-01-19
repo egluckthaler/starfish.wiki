@@ -112,6 +112,8 @@ Optional:
 
 This command facilitates de novo annotating assemblies for genes of interest using the ```metaeuk easy-predict``` workflow. It will first annotate assemblies for protein coding sequences with similarity to the provided amino acid sequences. Then, it will validate the newly predicted sequences using the provided profile HMMs using ```hmmsearch```, and will retain only those sequences with a match. HMM validation is recommended to decrease the probability of false positives.
 
+NB: do NOT run this command for different genes using the same output directory. Unique output directories should be used for each gene if annotating multiple genes! Failure to do so will result in unexpected errors. 
+
 If a GFF3 file is provided, the coordinates of all the new sequences will be compared against existing gene annotations using ```bedtools```. If overlap is found, the existing gene names will be lifted over and will replace the metaeuk-assigned names. If multiple existing features overlap with a newly predicted gene, their existing featureIDs will be concatenated by ```:``` into a hybrid gene name as follows:
 ```
 <genomeID><separator><featureID1>:<featureID2>[:<featureIDn>]
