@@ -53,7 +53,7 @@ This is generically referred to as a featureID or gene name. Gene names in GFF3 
 ```
 <nameField><geneName>
 ```
-Most commands have options to specify a character for ```separator``` as well as a string for the ```nameField```. Do not use ```:```, ```;```, or ```|``` as the separator character, and make sure it is not present in either genomeID or featureID, with the exception of files output by ```starfish annotate```. If providing GFF3 files, only features labeled as ```gene``` will be parsed and all others will be ignored.
+Most commands have options to specify a character for ```separator``` as well as a string for the ```nameField```. Do not use ```:```, ```;```, or ```|``` as the separator character, and make sure it is not present in either genomeID or featureID, with the exception of files output by ```starfish annotate```. If providing GFF3 files, only features labeled as ```gene``` will be parsed and all others will be ignored. Although not recommended, it is possible for ```separator``` to appear in the ```uniqueIdentifier``` field (e.g., aspfla1_scaffold_1)
 
 ## BED file format
 
