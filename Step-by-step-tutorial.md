@@ -73,7 +73,7 @@ cut -f1,10 ann/*emapper.annotations | grep -v '#' | perl -pe 's/^([^\s]+?)\t([^\
 
 ```
 
-Important! Note that the above command only works with older emapper annotation output, such as the files provided as part of this tutorial. In order to parse the output from more recent versions of emapper, you must use the following command to retrieve the narrowest eggnog ortholog group per sequence:
+important! Note that the above command only works with older emapper annotation output, such as the files provided as part of this tutorial. In order to parse the output from more recent versions of emapper, you must use the following command to retrieve the narrowest eggnog ortholog group per sequence:
 ```
 cut -f1,5 ann/*emapper.annotations | grep -v '#' | perl -pe 's/(^.+?)\t.+,([^,]+)$/\1\t\2/' | perl -pe 's/@/\t/' > ann/macph6.gene2og.txt
 ```
@@ -85,7 +85,7 @@ convert to .mcl format (helps with downstream text parsing):
 
 ## Gene finder module
 
-We begin by *de novo* annotating all tyrosine recombinases (tyrs/YRs) in the provided assemblies. In practice, we can *de novo* annotate any gene we want, as long as we have an HMM file of a predicted domain within that gene (used to validate the predicted sequences) and a multifasta of amino acid sequences of that gene (used to actually *de novo* annotate sequences).
+we begin by *de novo* annotating all tyrosine recombinases (tyrs/YRs) in the provided assemblies. In practice, we can *de novo* annotate any gene we want, as long as we have an HMM file of a predicted domain within that gene (used to validate the predicted sequences) and a multifasta of amino acid sequences of that gene (used to actually *de novo* annotate sequences).
 
 first, create a dedicated directory for good housekeeping:
 ```
@@ -104,7 +104,7 @@ you should observe the following printed output:
 found 1 new tyr genes and 9 tyr genes that overlap with 11 existing genes
 ```
 
-All of the data associated with the newly predicted genes will have the suffix ```filt_intersect``` if a gff of existing gene annotations was provided, or the suffix ```filt``` if a gff was not provided. 
+all of the data associated with the newly predicted genes will have the suffix ```filt_intersect``` if a gff of existing gene annotations was provided, or the suffix ```filt``` if a gff was not provided. 
 
 Now consolidate the newly predicted gene coordinates with the existing concatenated gff3:
 ```
@@ -140,14 +140,14 @@ grep -P '\ttyr\t' geneFinder/macpha6.bed > geneFinder/macpha6.tyr.bed
 
 ## Element finder module
 
-Now we can annotate mobile elements containing the candidate captain tyrs. In order to be found, elements must have the basic architecture as a fungal *Starship* or bacterial integrative and conjugative element: a captain gene (tyrs in this example, but could be something else) with zero or more cargo genes downstream of its 3' end. If the element has cargo genes located upstream of its 5' end, they will NOT be annotated, in an attempt to filter out false positive hits. 
+now we can move on to annotating mobile elements associated with the candidate captain tyrs. In order to be found, elements must have the basic architecture as a fungal *Starship* or bacterial integrative and conjugative element: a captain gene (tyrs in this example, but could be something else) with zero or more cargo genes downstream of its 3' end. If the element has cargo genes located upstream of its 5' end, they will NOT be annotated (this decision was made because it helps filter out false positive hits). 
 
 create a dedicated directory for good housekeeping:
 ```
 mkdir elementFinder
 ```
 
-search for elements using the coordinates of the predicted tyrs as starting points for a BLAST-based search. The upstream sequence associated with each tyr will be searched against all genomes in the provided BLAST database (takes ~1min; see Figure S1 in the starfish publication for more details):
+search for elements using the coordinates of the predicted tyrs as starting points for a BLAST-based search. The upstream sequence associated with each tyr will be searched against all genomes in the provided BLAST database (takes ~1min for this dataset but can take significantly longer depending on the number of captains and the size of the genome database; see Figure S1 in the starfish publication for more details):
 ```
 starfish insert -T 2 -a ome2assembly.txt -d blastdb/macpha6.assemblies -b geneFinder/macpha6.tyr.bed -i tyr -x macpha6 -o elementFinder/
 ```
@@ -157,36 +157,39 @@ you should observe the following printed output:
 found element boundaries and insertion sites for 7 tyr captains out of 10 input captains
 ```
 
-A bed file containing the boundaries of candidate elements will be output. This is an intermediate file that you do not have to look at, but is good to have for record keeping. Since the upstream sequences of tyrs are searched against multiple genomes, there will likely be multiple candidate boundaries per tyr, many of which will be filtered out at later steps.
+a insert.bed file containing the boundaries of candidate elements will be output, along with a .stats file that contains data on the insertion sites associated with each boundary prediction. These are intermediate files that you do not have to look at, but are good to have for record keeping and used for some downstream analyses. Since the upstream sequences of tyrs are searched against multiple genomes, there will likely be multiple candidate boundaries and insertion sites per tyr, many of which will be filtered out at later steps.
 
-
-search for flanking direct repeats (DRs) and terminal inverted repeats (TIRs) around each predicted boundary associated with the captain tyrs. The identification of DRs and TIRs will help us decide which boundaries are more likely (i.e., better) than others:
+search for flanking direct repeats (DRs) and terminal inverted repeats (TIRs) around each predicted boundary associated with the captain tyrs. The identification of DRs and TIRs will help us decide which boundaries are more likely (i.e., better) than others, since we would expect for at least a DR to be present at the 'true' boundary:
 ```
 starfish flank -a ome2assembly.txt -b elementFinder/macpha6.insert.bed -x macpha6 -o elementFinder/
 ```
 
-you should observe the following printed output:
+you should observe the following printed output, along with a flank.bed file that contains information about the DRs and TIRs associated with each predicted boundary (if any):
 ```
 found 2 captains with DR boundaries and 5 captains with DR-TIR boundaries out of 7 input captains with candidate DRs
 ```
 
-summarize the element metadata, identify overlaps, name sites and identify all captain and cargo genes:
+now we use ```starfish summarize``` to consolidate the output from ```starfish insert``` and ```starfish flank```. A single 'best' boundary will be selected for each captain such that each captain is associated with at most one pair of boundaries that now define the full length  element. A final .bed file containing these elements, along with any annotated genes that fall within their boundaries will be printed out (if gffs are provided). Note that the boundaries of the elements are identified as distinct features in the .bed file whose feature IDs follow custom naming conventions. If they are a boundary that only has support from ```starfish insert``, their feature ID will be written as <associated captain ID>|<associated contig ID with empty site>|<upstream / downstream>. If they are a boundary that has support from both ```starfish insert`` and ```starfish flank```, their featureID is written as <associated captain ID>|<DR / TIR>|<upstream / downstream>. Each insertion site previously identified using ```starfish insert``` will be assigned a unique ID and this information will be printed to a new .stats file. A .feat file containing useful element metadata will be output, along with a .fna file containing the nucleotide sequences of the elements
+
+note that rarely, two captains may be located opposite each other such that they are each associated with an element that completely overlaps the other e.g., (>------------<). This results in two completely overlapping elements, and without further information, it is impossible to tell which of the captains is the 'true' captain. Warnings of overlapping elements will be printed to STDERR and its up to the user to manually inspect these elements and chose a single captain if they want to. 
 ```
 starfish summarize -a ome2assembly.txt -b elementFinder/macpha6.flank.bed -x macpha6 -o elementFinder/ -S elementFinder/macpha6.insert.stats -f elementFinder/macpha6.flank.singleDR.stats -g ome2consolidatedGFF.txt -A ann/macph6.gene2emap.txt -t geneFinder/macpha6_tyr.filt_intersect.ids 
 ```
 
-it is strongly recommended to look at an alignment of each element against its 'best' insertion site to manually filter out false positives. Use circos to visualize nucmer alignments (takes ~2min):
+it is strongly recommended to visually inspect the alignments of each element against its 'best' insertion site to manually filter out false positives. In our experience, false positives typically occur when an element is inserted into another transposable element (which makes it difficult to recover a 'true' insertion site) or when the empty site associated with an element is located on a very short contig, in which case there we are less confident about whether it is truly homologous to the flanking regions of the element. 
+
+we have simplified the inspection process to enable users to use circos to visualize nucmer alignments of elements and their flanking regions against their empty sites (takes ~2min):
 ```
 mkdir pairViz
 starfish pair-viz -m all -t empty -T 2 -A nucmer -a ome2assembly.txt -b elementFinder/macpha6.elements.bed -f elementFinder/macpha6.flank.singleDR.stats -S elementFinder/macpha6.elements.named.stats -o pairViz/
 ```
 
-#### Key output files
+#### Summary of key output files
 
 * \*.insert.bed contains coordinates of all predicted element boundaries based on all candidate insertions. 
 * \*.insert.stats contains useful metadata on candidate insertions.
 * \*.flank.bed contains updated coordinates of predicted element boundaries based on where flanking repeats were found. Alternatively, if no flanking repeats were found, it contains the coordinates of the boundaries that give the longest element. 
-* \*.flank.singleDR.stats contains useful metadata on recovered flanking repeats.
+* \*.flank.singleDR.stats contains useful metadata on flanking direct repeats.
 * \*.elements.bed contains all captain, boundary, and gene features of predicted elements. 
 * \*.elements.feat contains element metadata. 
 * \*.elements.fna contains element sequences. 
@@ -194,18 +197,18 @@ starfish pair-viz -m all -t empty -T 2 -A nucmer -a ome2assembly.txt -b elementF
 
 ## Region finder module
 
-The final step of a ```starfish``` analysis involves situating elements and insertion sites into homologous genomic regions so we know whether insertions are shared across individuals or not. We leverage two types of orthologous relationships: between elements and between all genes across all genomes.
+The final step of a ```starfish``` analysis involves situating elements and insertion sites into homologous genomic regions so we know which insertions are shared across individuals or not. This allows us to not only genotype specific sites and regions for specific element insertions across multiple individuals, but to identify distinct copies of a given element that is present across multiple sites within a population. In this procedure, we leverage two types of orthologous relationships: between elements (which allows us to genotype the presence/absence of specific elements at specific sites) and between all genes across all genomes (which allows us to genotype specific regions). Regions will automatically be genotyped as either an “empty” haplotype, if orthogroups from the upstream element flank are adjacent to orthogroups from the downstream element flank; a “fragmented” haplotype if it contains a Starship-associated orthogroups;l or as an "element" haplotype if it contains at least 1 element insertion.
 
-You can group elements together based solely on the orthology of their captains. However, since captains from the same ortholog family often have different cargo haplotypes, I recommend using a combination of captain families and cargo haplotypes to group elements by "family:haplotype" combinations. 
+You can group elements into 'naves' (latin for ship, 'navis' singular) based solely on the orthology of their captains. However, since captains from the same navis often have different cargo haplotypes, we recommend using a combination of captain naves and cargo haplotypes to group elements by "navis:haplotype" combinations. 
 
-We use ortholog information from the eggnog mapper analysis to group all genes into ortholog groups since this is just a quick analysis. I would otherwise recommend running a more comprehensive analysis, like Orthofinder.
+We use ortholog information from the eggnog mapper analysis to group all genes into ortholog groups since this is just a quick analysis. We would otherwise recommend running a more comprehensive analysis, like orthofinder or mmseqs, because not all genes are necessarily assigned to an eggnog orthogroup.
 
 create a dedicated directory for good housekeeping:
 ```
 mkdir regionFinder
 ```
 
-group all tyrs into families using ```mmseqs2 easy-clust``` with a very permissive 50% percent ID/ 25% coverage threshold (families with only a single member will automatically be assigned the prefix 'sng'):
+group all tyrs into naves using ```mmseqs2 easy-clust``` with a very permissive 50% percent ID/ 25% coverage threshold (naves with only a single member will automatically be assigned the prefix 'sng'):
 ```
 mmseqs easy-cluster geneFinder/macpha6_tyr.filt_intersect.fas regionFinder/macpha6_tyr regionFinder/ --threads 2 --min-seq-id 0.5 -c 0.25 --alignment-mode 3 --cov-mode 0 --cluster-reassign
 ../aux/mmseqs2mclFormat.pl -i regionFinder/macpha6_tyr_cluster.tsv -g fam -o regionFinder/
@@ -223,50 +226,52 @@ grep -P '\tcap\t' elementFinder/macpha6.elements.bed | cut -f4,7 > regionFinder/
 ../aux/searchReplace.pl -i regionFinder/macpha6_tyr_cluster.mcl -r regionFinder/macpha6.cap2ship.txt > regionFinder/macpha6.element_cluster.mcl
 ```
 
-merge captain family with element haplotype info:
+merge captain family with element haplotype info to create a navis:haplotype labels for each element:
 ```
-../aux/mergeGroupfiles.pl -t regionFinder/macpha6.element_cluster.mcl -q regionFinder/macpha6.element.nucl.I1.5.mcl > regionFinder/macpha6.element.fam-hap.mcl
+../aux/mergeGroupfiles.pl -t regionFinder/macpha6.element_cluster.mcl -q regionFinder/macpha6.element.nucl.I1.5.mcl > regionFinder/macpha6.element.navis-hap.mcl
 ```
 
-create a file with tyrs that are not found in any elements (will let us assign them to fragmented haplotypes in the ```dereplicate``` analysis):
+create a file with tyrs that are not found in any elements (this will let us assign them to fragmented haplotypes in the ```dereplicate``` analysis, which can be helpful if annotating 'dead' or 'derelict' element copies):
 ```
 grep -f <(comm -23 <(cut -f1 geneFinder/macpha6_tyr.filt_intersect.ids | sort) <(grep -P '\tcap\t|\ttyr\t' elementFinder/macpha6.elements.bed | cut -f4| sort)) geneFinder/macpha6.tyr.bed > regionFinder/unaffiliated_tyrs.bed
 ```
 
-you can increase confidence in region homology by only looking at gene ortholog groups with low copy numbers missing from few genomes:
+you can increase confidence our assignment of region homology by only looking at gene orthogroups with low copy numbers missing from few genomes (ensures that the orthogroups used to group regions into homologous regions are more unique):
 
 ```
 ../aux/filterOG.pl -O ann/macph6.gene2og.mcl -a 1 -c 5 -o ann/
 ```
 
-It is more useful to play around with copy number thresholds than with genome absence thresholds because ```dereplicate``` will automatically filter OGs to retain those that have more taxonomic information i.e., are present in a greater number of individuals.
+it is more useful to play around with copy number thresholds than with genome absence thresholds because ```starfish dereplicate``` will automatically filter orthogroups to retain those that are present in a greater number of individuals.
 
-now, dereplicate your data:
+now, dereplicate your data to identify independently segregating element insertions:
 ```
-starfish dereplicate -e regionFinder/macpha6.element.fam-hap.mcl -t regionFinder/unaffiliated_tyrs.bed -F elementFinder/macpha6.elements.feat -S elementFinder/macpha6.elements.named.stats -O ann/macph6.gene2og.a1.c5.txt -g ome2gff.txt -x macpha6 -o regionFinder/ --flanking 3
+starfish dereplicate -e regionFinder/macpha6.element.navis-hap.mcl -t regionFinder/unaffiliated_tyrs.bed -F elementFinder/macpha6.elements.feat -S elementFinder/macpha6.elements.named.stats -O ann/macph6.gene2og.a1.c5.txt -g ome2gff.txt -x macpha6 -o regionFinder/ --flanking 3
 ```
 
-I would normally recommend going with the default ```--flanking 6``` but because the *Defiant* insertion is in a gene-sparse region, it can only be recovered with ```---flanking 3```
+we would normally recommend going with the default ```--flanking 6``` but because the *Defiant* insertion in this example dataset is in a gene-sparse region, it can only be recovered with ```---flanking 3```
 
 a lot of information will be printed to STDOUT, but somewhere in there you should see:
 ```
 found 5 regions with at least 1 cross-referenced element-insertion site pair
 ```
 
-Element haplotypes consist of predicted mobile element sequences. Empty haplotypes consist of a contiguous sequence formed by the flanking regions of an element. Fragmented haplotypes consist of a non-empty sequence flanked by the flanking regions of an element but missing a predicted element. Coordinates of predicted insertion sites from the elementFinder module are cross referenced with empty and fragmented haplotypes and are considered to be 'verified' if their coordinates overlap. 
+element haplotypes consist of predicted mobile element sequences. Empty haplotypes consist of a contiguous sequence formed by the flanking regions of an element. Fragmented haplotypes consist of a non-empty sequence flanked by the flanking regions of an element but missing a predicted element. Coordinates of predicted insertion sites from the Element Finder module are cross referenced with empty and fragmented haplotypes and are considered to be 'verified' if their coordinates overlap, since they now have two independent lines of evidence supporting their designation as a bonafide insertion site. 
 
-as before, it is strongly recommended to look at haplotype alignments within each region to manually filter out false positives. Use gggenomes to visualize nucmer alignments (takes ~5min):
+as before, it is strongly recommended to look at haplotype alignments within each region to manually filter out false positives. We have streamlined the inspection process by using gggenomes to visualize nucmer alignments (takes ~5min):
 
 ```
 mkdir locusViz
 starfish locus-viz -T 2 -m region -a ome2assembly.txt -b elementFinder/macpha6.elements.bed -x macpha6 -o locusViz/ -A nucmer -r regionFinder/macpha6.fog3.d600000.m1.regions.txt -d regionFinder/macpha6.fog3.d600000.m1.dereplicated.txt -j regionFinder/macpha6.fog3.d600000.m1.haplotype_jaccard.sim  -g ome2consolidatedGFF.txt --tags geneFinder/macpha6_tyr.filt_intersect.ids --gc macpha6.assemblies.gcContent_w1000.bed
 ```
 
-the gggenomes script printed out by default should accomodate most regions. But depending on the region length, the visualization may be wonky. Edit the R script or the \*.seqs.config file (to flip sequence orientations) and re-run the R script manually in case you want to make custom edits. 
+the gggenomes script printed out by default should accommodate the length of most regions. But depending on the region length, the visualization may be wonky. Edit the R script or the \*.seqs.config file (to flip sequence orientations) and re-run the R script manually in case you want to make custom edits. 
 
-#### Key output files
+#### Summary of key output files
 
 * \*.mat files contain matrix-formatted data useful for visualizing alongside phylogenetic trees (e.g., using ```aux/mat2tree.py```). To aid with heatmap-based visualizations, the *.genome.mat file uses '-1' to represent the presence of an empty side, '2' to represent the presence of an element, '1' to represent the presence of a fragmented element, and '0' to represent missing data. 
 * \*.sim files contain pairwise jaccard similarities between different regions and haplotypes within regions that among other things, will be useful for logically arranging haplotypes within synteny plots. 
 * the \*.dereplicated.txt file contains metadata about the elements present in each region, including the 'reference' element which is defined as the longest element whose predicted insertion site is found within the region. 
 * the \*.regions.txt file contains metadata about  the element, empty, and fragmented haplotypes found in each region. 
+
+Happy fishin' :) 
