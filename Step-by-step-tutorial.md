@@ -17,9 +17,9 @@
   src="https://github.com/egluckthaler/starfish/blob/main/assets/starfishWorkflow.png"
   style="display: center; margin: 0 auto; max-width: 400px">
 
-We have provided example data from [*Gluck-Thaler et al.* 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* and 1 *Starship Defiant* insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have followed the [installation instructions](https://github.com/egluckthaler/starfish/wiki/Installation). The tutorial takes ~25 min with 2 processors. Many commands produce checkpoint files that are useful for restarting an interrupted analysis. Simply remove these \*.checkpoint files to start an analysis from scratch. 
+We have provided example data from [*Gluck-Thaler et al.* 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* and 1 *Starship Defiant* insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have [installed starfish on your machine](https://github.com/egluckthaler/starfish/wiki/Installation). The tutorial takes ~25 min with 2 processors. Many commands produce checkpoint files that are useful for restarting an interrupted analysis. Simply remove these .checkpoint files to start an analysis from scratch. 
 
-Note that if you want to apply the steps in this tutorial to your own data, you might have to modify some of the commands to take into account the names of your files. For example, the following code only works for gff3 files that end in ```.final.gff3```:
+If you want to apply the steps in this tutorial to your own data, you might have to modify some of the commands to take into account the names of your files. For example, the following code only works for gff3 files that end in ```.final.gff3```:
 
 ```
 realpath gff3/* | perl -pe 's/^(.+?([^\/]+?).final.gff3)$/\2\t\1/' > ome2gff.txt
@@ -38,18 +38,18 @@ cp -r examples/ test/
 cd test/
 ```
 
-create ome2\*.txt files detailing the absolute path to each genome's gff3 and assembly:
+create ome2\*.txt files detailing the absolute path to each genome's gff3 and assembly. These serve as control files used by multiple commands to find input data:
 ```
 realpath assembly/* | perl -pe 's/^(.+?([^\/]+?).fasta)$/\2\t\1/' > ome2assembly.txt
 realpath gff3/* | perl -pe 's/^(.+?([^\/]+?).final.gff3)$/\2\t\1/' > ome2gff.txt
 ```
 
-concatenate all gff3 files into a single file (a useful shortcut for some analyses):
+concatenate all gff3 files into a single file (this concatenated file will be useful for consolidating *de novo* predicted genes with existing gene annotations):
 ```
 cat gff3/*.gff3 > macpha6.gff3
 ```
 
-concatenate all assembly files and make a blastn database:
+concatenate all assembly files and make a blastn database for easy sequence searching:
 ```
 mkdir blastdb
 cut -f2 ome2assembly.txt | xargs cat > blastdb/macpha6.assemblies.fna
@@ -62,30 +62,30 @@ calculate %GC content across all genomes (useful for visualizing elements later)
 rm blastdb/macpha6.assemblies.fna
 ```
 
-parse the provided eggnog mapper annotations (NB the format of the output file has changed in more recent emapper versions):
+parse the provided eggnog mapper annotations (the format of the output file has changed in more recent emapper versions, so you may have to modify this command accordingly):
 ```
 cut -f1,12  ann/*emapper.annotations | grep -v  '#' | grep -v -P '\t-' | perl -pe 's/\t/\tEMAP\t/' | grep -vP '\tNA' > ann/macph6.gene2emap.txt
 ```
 
-retrieve the narrowest eggnog ortholog group per sequence and convert to mcl format:
+retrieve the narrowest eggnog ortholog group per sequence and convert to mcl format (useful for quickly classifying genes into orthogroups):
 ```
 cut -f1,10 ann/*emapper.annotations | grep -v '#' | perl -pe 's/^([^\s]+?)\t([^\|]+).+$/\1\t\2/' > ann/macph6.gene2og.txt
 
 ```
 
-Important! Note that the above command only works with older emapper annotation output, such as the output provided as part of this tutorial. In order to parse the output from more recent versions of emapper, you must use the following command to retrieve the narrowest eggnog ortholog group per sequence:
+Important! Note that the above command only works with older emapper annotation output, such as the files provided as part of this tutorial. In order to parse the output from more recent versions of emapper, you must use the following command to retrieve the narrowest eggnog ortholog group per sequence:
 ```
 cut -f1,5 ann/*emapper.annotations | grep -v '#' | perl -pe 's/(^.+?)\t.+,([^,]+)$/\1\t\2/' | perl -pe 's/@/\t/' > ann/macph6.gene2og.txt
 ```
 
-convert to .mcl format:
+convert to .mcl format (helps with downstream text parsing):
 ```
 ../aux/geneOG2mclFormat.pl -i ann/macph6.gene2og.txt -o ann/
 ```
 
 ## Gene finder module
 
-We begin by *de novo* annotating all tyrosine recombinases (tyrs/YRs) in the provided assemblies. In practice, we can *de novo* annotate any gene we want, as long as we have an HMM file of a predicted domain within that gene and a multifasta of amino acid sequences of that gene (the more predicted sequences the better).
+We begin by *de novo* annotating all tyrosine recombinases (tyrs/YRs) in the provided assemblies. In practice, we can *de novo* annotate any gene we want, as long as we have an HMM file of a predicted domain within that gene (used to validate the predicted sequences) and a multifasta of amino acid sequences of that gene (used to actually *de novo* annotate sequences).
 
 first, create a dedicated directory for good housekeeping:
 ```
@@ -104,17 +104,19 @@ you should observe the following printed output:
 found 1 new tyr genes and 9 tyr genes that overlap with 11 existing genes
 ```
 
-now consolidate the newly predicted gene coordinates with the existing gff3:
+All of the data associated with the newly predicted genes will have the suffix ```filt_intersect``` if a gff of existing gene annotations was provided, or the suffix ```filt``` if a gff was not provided. 
+
+Now consolidate the newly predicted gene coordinates with the existing concatenated gff3:
 ```
 starfish consolidate -o ./ -g macpha6.gff3 -G geneFinder/macpha6_tyr.filt_intersect.gff
 ```
 
-create a .txt file with the path to the new consolidated gff file:
+create a .txt file with the path to the new consolidated gff file (to be used as the new control file for specifying gff data):
 ```
 realpath macpha6_tyr.filt_intersect.consolidated.gff | perl -pe 's/^/macpha6\t/' > ome2consolidatedGFF.txt
 ```
 
-organize tyrs into mutually exclusive neighbourhoods separated by at least 10kb to avoid adjacent tyrs messing up subsequent analyses:
+organize tyrs into mutually exclusive neighborhoods separated by at least 10kb to avoid adjacent tyrs messing up subsequent analyses. If multiple tyrs are found in close proximity (as can happen with fragmented annotations), it becomes difficult to identify which tyr might be the captain:
 ```
 starfish sketch -m 10000 -q geneFinder/macpha6_tyr.filt_intersect.ids -g ome2consolidatedGFF.txt -i s -x macpha6 -o geneFinder/
 ```
@@ -124,27 +126,28 @@ you should observe the following printed output:
 found 10 neighborhoods containing input query genes
 ```
 
-neighbourhoods will often contain intervening genes located between genes of interest so pull out the coordinates of candidate captains only:
+neighborhoods will often contain intervening genes located between genes of interest so pull out the coordinates of candidate captains only:
 ```
 grep -P '\ttyr\t' geneFinder/macpha6.bed > geneFinder/macpha6.tyr.bed 
 ```
 
 #### Key output files
 
-* the \*.filt_intersect.\* files contain all newly predicted genes and amino acid sequences. Newly predicted genes that overlap with an existing gene will keep their original sequenceID (or if overlapping with multiple existing genes, will be assigned a new sequenceID consisting of the concatenated existing gene IDs) but will be assigned the newly predicted amino acid sequence. Newly predicted genes that don't overlap with an existing gene will be assigned a new sequenceID. 
-* the *.bed file contains the coordinates of all genes of interest organized into neighbourhoods
+* the \*.filt_intersect.\* files output by ```starfish annotate``` contain all newly predicted genes and amino acid sequences, if a gff of existing gene annotations was provided as in this example (otherwise, look for files with the suffix \*.filt.\*). Newly predicted genes that overlap with an existing gene will keep their original sequenceID (or if overlapping with multiple existing genes, will be assigned a new sequenceID consisting of the concatenated existing gene IDs separated by ':', but will be assigned the newly predicted amino acid sequence in the \*.filt_intersect.fas file. Newly predicted genes that don't overlap with an existing gene will be assigned a new sequenceID that is generated on the fly and that incorporates the string specified by the argument ```--idtag```. 
+
+* the .bed file output from ```starfish sketch``` contains the coordinates of all genes of interest organized into neighborhoods. At this point, it should only contain the coordinates of tyr genes. This bed file will be used as the starting point for the next module.
 
 
 ## Element finder module
 
-Now we can annotate mobile elements containing the candidate captain genes. In order to be found, elements must have the basic architecture of a fungal *Starship* or bacterial integrative and conjugative element: a captain gene with zero or more cargo genes downstream of its 3' end.
+Now we can annotate mobile elements containing the candidate captain tyrs. In order to be found, elements must have the basic architecture as a fungal *Starship* or bacterial integrative and conjugative element: a captain gene (tyrs in this example, but could be something else) with zero or more cargo genes downstream of its 3' end. If the element has cargo genes located upstream of its 5' end, they will NOT be annotated, in an attempt to filter out false positive hits. 
 
 create a dedicated directory for good housekeeping:
 ```
 mkdir elementFinder
 ```
 
-search for insertions containing at least one predicted tyr (takes ~1min):
+search for elements using the coordinates of the predicted tyrs as starting points for a BLAST-based search. The upstream sequence associated with each tyr will be searched against all genomes in the provided BLAST database (takes ~1min; see Figure S1 in the starfish publication for more details):
 ```
 starfish insert -T 2 -a ome2assembly.txt -d blastdb/macpha6.assemblies -b geneFinder/macpha6.tyr.bed -i tyr -x macpha6 -o elementFinder/
 ```
@@ -153,6 +156,9 @@ you should observe the following printed output:
 ```
 found element boundaries and insertion sites for 7 tyr captains out of 10 input captains
 ```
+
+A bed file containing the boundaries of candidate elements will be output. This is an intermediate file that you do not have to look at, but is good to have for record keeping. Since the upstream sequences of tyrs are searched against multiple genomes, there will likely be multiple candidate boundaries per tyr, many of which will be filtered out at later steps.
+
 
 search for flanking repeats around predicted element boundaries:
 ```
