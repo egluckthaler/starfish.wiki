@@ -160,7 +160,7 @@ found element boundaries and insertion sites for 7 tyr captains out of 10 input 
 A bed file containing the boundaries of candidate elements will be output. This is an intermediate file that you do not have to look at, but is good to have for record keeping. Since the upstream sequences of tyrs are searched against multiple genomes, there will likely be multiple candidate boundaries per tyr, many of which will be filtered out at later steps.
 
 
-search for flanking repeats around predicted element boundaries:
+search for flanking direct repeats (DRs) and terminal inverted repeats (TIRs) around each predicted boundary associated with the captain tyrs. The identification of DRs and TIRs will help us decide which boundaries are more likely (i.e., better) than others:
 ```
 starfish flank -a ome2assembly.txt -b elementFinder/macpha6.insert.bed -x macpha6 -o elementFinder/
 ```
