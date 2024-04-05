@@ -62,7 +62,7 @@ calculate %GC content across all genomes (useful for visualizing elements later)
 rm blastdb/macpha6.assemblies.fna
 ```
 
-parse the provided eggnog mapper annotations (the format of the output file has changed in more recent emapper versions, so you may have to modify this command accordingly):
+parse the provided eggnog mapper annotations (only works for old emapper data!! the format of the output file has changed in more recent emapper versions, so you will have to modify this command for new emapper data, see below):
 ```
 cut -f1,12  ann/*emapper.annotations | grep -v  '#' | grep -v -P '\t-' | perl -pe 's/\t/\tEMAP\t/' | grep -vP '\tNA' > ann/macph6.gene2emap.txt
 ```
@@ -73,7 +73,7 @@ cut -f1,10 ann/*emapper.annotations | grep -v '#' | perl -pe 's/^([^\s]+?)\t([^\
 
 ```
 
-important! Note that the above command only works with older emapper annotation output, such as the files provided as part of this tutorial. In order to parse the output from more recent versions of emapper, you must use the following command to retrieve the narrowest eggnog ortholog group per sequence:
+**important!** Note that the above command only works with older emapper annotation output, such as the files provided as part of this tutorial. In order to parse the output from more recent versions of emapper, you must use the following command to retrieve the narrowest eggnog ortholog group per sequence:
 ```
 cut -f1,5 ann/*emapper.annotations | grep -v '#' | perl -pe 's/(^.+?)\t.+,([^,]+)$/\1\t\2/' | perl -pe 's/@/\t/' > ann/macph6.gene2og.txt
 ```
