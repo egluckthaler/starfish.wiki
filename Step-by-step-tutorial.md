@@ -11,7 +11,7 @@
 
 ## Overview
 
-```starfish``` is organized into three main modules: Gene finder, Element finder, and Region finder. Each has dedicated commands that are typically run sequentially. Auxiliary commands that provide additional utilities and generate visualizations are also available through the commandline. Several useful stand-alone scripts are located in the `aux/` directory. 
+```starfish``` is organized into three main modules: Gene finder, Element finder, and Region finder. Each has dedicated commands that are typically run sequentially. Auxiliary commands that provide additional utilities and generate visualizations are also available through the commandline. Several useful stand-alone scripts are located in the `$STARFISHDIR/aux/` directory. 
 
 <img
   src="https://github.com/egluckthaler/starfish/blob/main/assets/starfishWorkflow.png"
@@ -32,7 +32,12 @@ activate the ```starfish``` conda environment:
 conda activate starfish
 ```
 
-copy the ```starfish``` example data directory to a new test directory:
+The location of several files and auxiliary scripts used for a ```starfish``` analysis will depend on how you installed the program. We need to know the directory where the main ```starfish``` executable is stored in order to find these files. Assuming the ```starfish``` command is in your PATH (which is would be if, for example, you installed ```starfish``` using conda), let's store this directory in a variable:
+```
+STARFISHDIR=$(dirname -- $(command -v -- starfish))
+```
+
+copy the ```starfish``` example data directory to a new test directory (examples/ can be downloaded from the github repo):
 ```
 cp -r examples/ test/
 cd test/
@@ -58,7 +63,7 @@ makeblastdb -in blastdb/macpha6.assemblies.fna -out blastdb/macpha6.assemblies -
 
 calculate %GC content across all genomes (useful for visualizing elements later):
 ```
-../aux/seq-gc.sh -Nbw 1000 blastdb/macpha6.assemblies.fna > macpha6.assemblies.gcContent_w1000.bed
+$STARFISHDIR/aux/seq-gc.sh -Nbw 1000 blastdb/macpha6.assemblies.fna > macpha6.assemblies.gcContent_w1000.bed
 rm blastdb/macpha6.assemblies.fna
 ```
 
@@ -80,7 +85,7 @@ cut -f1,5 ann/*emapper.annotations | grep -v '#' | perl -pe 's/(^.+?)\t.+,([^,]+
 
 convert to .mcl format (helps with downstream text parsing):
 ```
-../aux/geneOG2mclFormat.pl -i ann/macph6.gene2og.txt -o ann/
+$STARFISHDIR/aux/geneOG2mclFormat.pl -i ann/macph6.gene2og.txt -o ann/
 ```
 
 ## Gene finder module
@@ -94,7 +99,7 @@ mkdir geneFinder
 
 *de novo* annotate tyrs with the provided YR HMM and amino acid queries (~10min):
 ```
-starfish annotate -T 2 -x macpha6_tyr -a ome2assembly.txt -g ome2gff.txt -p ../db/YRsuperfams.p1-512.hmm -P ../db/YRsuperfamRefs.faa -i tyr -o geneFinder/
+starfish annotate -T 2 -x macpha6_tyr -a ome2assembly.txt -g ome2gff.txt -p $STARFISHDIR/db/YRsuperfams.p1-512.hmm -P $STARFISHDIR/db/YRsuperfamRefs.faa -i tyr -o geneFinder/
 ```
 
 NB: If annotating multiple genes in addition to tyrs, do NOT run this command for different genes using the same output directory. Unique output directories should be used for each gene if annotating multiple genes! Failure to do so will result in unexpected errors. 
@@ -211,7 +216,7 @@ mkdir regionFinder
 group all tyrs into naves using ```mmseqs2 easy-clust``` with a very permissive 50% percent ID/ 25% coverage threshold (naves with only a single member will automatically be assigned the prefix 'sng'):
 ```
 mmseqs easy-cluster geneFinder/macpha6_tyr.filt_intersect.fas regionFinder/macpha6_tyr regionFinder/ --threads 2 --min-seq-id 0.5 -c 0.25 --alignment-mode 3 --cov-mode 0 --cluster-reassign
-../aux/mmseqs2mclFormat.pl -i regionFinder/macpha6_tyr_cluster.tsv -g fam -o regionFinder/
+$STARFISHDIR/aux/mmseqs2mclFormat.pl -i regionFinder/macpha6_tyr_cluster.tsv -g fam -o regionFinder/
 ```
 
 use ```sourmash``` and ```mcl``` to group all elements into haplotypes based on pairwise k-mer similarities across entire elements:
@@ -223,12 +228,12 @@ starfish group -m mcl -s regionFinder/macpha6.element.nucl.sim -i hap -o regionF
 replace captainIDs with elementIDs in the captain groups file:
 ```
 grep -P '\tcap\t' elementFinder/macpha6.elements.bed | cut -f4,7 > regionFinder/macpha6.cap2ship.txt
-../aux/searchReplace.pl -i regionFinder/macpha6_tyr_cluster.mcl -r regionFinder/macpha6.cap2ship.txt > regionFinder/macpha6.element_cluster.mcl
+$STARFISHDIR/aux/searchReplace.pl -i regionFinder/macpha6_tyr_cluster.mcl -r regionFinder/macpha6.cap2ship.txt > regionFinder/macpha6.element_cluster.mcl
 ```
 
 merge captain family with element haplotype info to create a navis:haplotype labels for each element:
 ```
-../aux/mergeGroupfiles.pl -t regionFinder/macpha6.element_cluster.mcl -q regionFinder/macpha6.element.nucl.I1.5.mcl > regionFinder/macpha6.element.navis-hap.mcl
+$STARFISHDIR/aux/mergeGroupfiles.pl -t regionFinder/macpha6.element_cluster.mcl -q regionFinder/macpha6.element.nucl.I1.5.mcl > regionFinder/macpha6.element.navis-hap.mcl
 ```
 
 create a file with tyrs that are not found in any elements (this will let us assign them to fragmented haplotypes in the ```dereplicate``` analysis, which can be helpful if annotating 'dead' or 'derelict' element copies):
@@ -239,7 +244,7 @@ grep -f <(comm -23 <(cut -f1 geneFinder/macpha6_tyr.filt_intersect.ids | sort) <
 you can increase confidence our assignment of region homology by only looking at gene orthogroups with low copy numbers missing from few genomes (ensures that the orthogroups used to group regions into homologous regions are more unique):
 
 ```
-../aux/filterOG.pl -O ann/macph6.gene2og.mcl -a 1 -c 5 -o ann/
+$STARFISHDIR/aux/filterOG.pl -O ann/macph6.gene2og.mcl -a 1 -c 5 -o ann/
 ```
 
 it is more useful to play around with copy number thresholds than with genome absence thresholds because ```starfish dereplicate``` will automatically filter orthogroups to retain those that are present in a greater number of individuals.
@@ -269,7 +274,7 @@ the gggenomes script printed out by default should accommodate the length of mos
 
 #### Summary of key output files
 
-* \*.mat files contain matrix-formatted data useful for visualizing alongside phylogenetic trees (e.g., using ```aux/mat2tree.py```). To aid with heatmap-based visualizations, the *.genome.mat file uses '-1' to represent the presence of an empty side, '2' to represent the presence of an element, '1' to represent the presence of a fragmented element, and '0' to represent missing data. 
+* \*.mat files contain matrix-formatted data useful for visualizing alongside phylogenetic trees (e.g., using ```$STARFISHDIR/aux/mat2tree.py```). To aid with heatmap-based visualizations, the *.genome.mat file uses '-1' to represent the presence of an empty side, '2' to represent the presence of an element, '1' to represent the presence of a fragmented element, and '0' to represent missing data. 
 * \*.sim files contain pairwise jaccard similarities between different regions and haplotypes within regions that among other things, will be useful for logically arranging haplotypes within synteny plots. 
 * the \*.dereplicated.txt file contains metadata about the elements present in each region, including the 'reference' element which is defined as the longest element whose predicted insertion site is found within the region. 
 * the \*.regions.txt file contains metadata about  the element, empty, and fragmented haplotypes found in each region. 
