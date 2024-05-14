@@ -216,7 +216,7 @@ mkdir regionFinder
 group all tyrs into naves using ```mmseqs2 easy-clust``` with a very permissive 50% percent ID/ 25% coverage threshold (naves with only a single member will automatically be assigned the prefix 'sng'):
 ```
 mmseqs easy-cluster geneFinder/macpha6_tyr.filt_intersect.fas regionFinder/macpha6_tyr regionFinder/ --threads 2 --min-seq-id 0.5 -c 0.25 --alignment-mode 3 --cov-mode 0 --cluster-reassign
-$STARFISHDIR/aux/mmseqs2mclFormat.pl -i regionFinder/macpha6_tyr_cluster.tsv -g fam -o regionFinder/
+$STARFISHDIR/aux/mmseqs2mclFormat.pl -i regionFinder/macpha6_tyr_cluster.tsv -g navis -o regionFinder/
 ```
 
 use ```sourmash``` and ```mcl``` to group all elements into haplotypes based on pairwise k-mer similarities across entire elements:
