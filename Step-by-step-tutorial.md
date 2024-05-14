@@ -263,6 +263,11 @@ found 5 regions with at least 1 cross-referenced element-insertion site pair
 
 element haplotypes consist of predicted mobile element sequences. Empty haplotypes consist of a contiguous sequence formed by the flanking regions of an element. Fragmented haplotypes consist of a non-empty sequence flanked by the flanking regions of an element but missing a predicted element. Coordinates of predicted insertion sites from the Element Finder module are cross referenced with empty and fragmented haplotypes and are considered to be 'verified' if their coordinates overlap, since they now have two independent lines of evidence supporting their designation as a bonafide insertion site. 
 
+one of the best pieces of evidence that a starship is real is if you find the same navis-haplotype in at least two different regions because this demonstrates that the navis-haplotype is a single transposing unit. Count the number of regions each navis-haplotype is found in: 
+```
+grep -v '#' regionFinder/macpha6.fog3.d600000.m1.dereplicated.txt | cut -f2 | sort | uniq -c | perl -pe 's/ +//' | sort -k1,1nr
+```
+
 as before, it is strongly recommended to look at haplotype alignments within each region to manually filter out false positives. We have streamlined the inspection process by using gggenomes to visualize nucmer alignments (takes ~5min):
 
 ```
