@@ -183,6 +183,18 @@ starfish summarize -a ome2assembly.txt -b elementFinder/macpha6.flank.bed -x mac
 
 it is strongly recommended to visually inspect the alignments of each element against its 'best' insertion site to manually filter out false positives. In our experience, false positives typically occur when an element is inserted into another transposable element (which makes it difficult to recover a 'true' insertion site) or when the empty site associated with an element is located on a very short contig, in which case there we are less confident about whether it is truly homologous to the flanking regions of the element. 
 
+An example of a false positive:
+
+<img
+  src="https://github.com/egluckthaler/starfish/blob/main/assets/false_positive_insertion1.png"
+  style="display: left; margin: 0 auto; max-width: 100px">
+
+An example of a true positive:
+
+<img
+  src="https://github.com/egluckthaler/starfish/blob/main/assets/true_positive_insertion.png"
+  style="display: left; margin: 0 auto; max-width: 100px">
+
 we have simplified the inspection process to enable users to use circos to visualize nucmer alignments of elements and their flanking regions against their empty sites (takes ~2min):
 ```
 mkdir pairViz
