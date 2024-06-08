@@ -191,9 +191,11 @@ Examples of false positives:
 <img
   src="https://github.com/egluckthaler/starfish/blob/main/assets/false_positive_insertion2.png"
   style="display: left; margin: 0 auto; max-width: 100px">
-<img
-  src="https://github.com/egluckthaler/starfish/blob/main/assets/false_positive_insertion3.png"
-  style="display: left; margin: 0 auto; width:10px; height:10px">
+<div style="width:10px; height:10px;">
+  <img
+    src="https://github.com/egluckthaler/starfish/blob/main/assets/false_positive_insertion3.png"
+    style="max-width:10%; max-height:10%;">
+</div>
 <img
   src="https://github.com/egluckthaler/starfish/blob/main/assets/false_positive_insertion4.png"
   style="display: left; margin: 0 auto; max-width: 50px">
