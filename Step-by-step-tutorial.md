@@ -17,7 +17,7 @@
   src="https://github.com/egluckthaler/starfish/blob/main/assets/starfishWorkflow.png"
   style="display: center; margin: 0 auto; max-width: 400px">
 
-We have provided example data from [*Gluck-Thaler et al.* 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* and 1 *Starship Defiant* insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have [installed starfish on your machine](https://github.com/egluckthaler/starfish/wiki/Installation). The tutorial takes ~25 min with 2 processors. Many commands produce checkpoint files that are useful for restarting an interrupted analysis. Simply remove these .checkpoint files to start an analysis from scratch. 
+We have provided example data from [Gluck-Thaler et al. 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* and 1 *Starship Defiant* insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have [installed starfish on your machine](https://github.com/egluckthaler/starfish/wiki/Installation). The tutorial takes ~25 min with 2 processors. Many commands produce checkpoint files that are useful for restarting an interrupted analysis. Simply remove these .checkpoint files to start an analysis from scratch. 
 
 If you want to apply the steps in this tutorial to your own data, you might have to modify some of the commands to take into account the names of your files. For example, the following code only works for gff3 files that end in ```.final.gff3```:
 
@@ -187,57 +187,52 @@ once elements have been predicted, we can begin assigning them to families, nave
 
 first, assign all *Starships* to a family by searching the candidate captain sequences against the reference captain HMM profile database and identifying the best profile hit to each sequence: 
 ```
-hmmsearch --noali --notextw -E 0.001 --max --cpu 12 --tblout regionFinder/macpha6_tyr_vs_YRsuperfams.out $STARFISHDIR/db/YRsuperfams.p1-512.hmm geneFinder/macpha6_tyr.filt_intersect.fas
-perl -p -e 's/ +/\t/g' regionFinder/macpha6_tyr_vs_YRsuperfams.out | cut -f1,3,5 | grep -v '#' | sort -k3,3g | awk '!x[$1]++' > regionFinder/macpha6_tyr_vs_YRsuperfams_besthits.txt
+hmmsearch --noali --notextw -E 0.001 --max --cpu 12 --tblout elementFinder/macpha6_tyr_vs_YRsuperfams.out $STARFISHDIR/db/YRsuperfams.p1-512.hmm geneFinder/macpha6_tyr.filt_intersect.fas
+perl -p -e 's/ +/\t/g' elementFinder/macpha6_tyr_vs_YRsuperfams.out | cut -f1,3,5 | grep -v '#' | sort -k3,3g | awk '!x[$1]++' > elementFinder/macpha6_tyr_vs_YRsuperfams_besthits.txt
 ```
 
-replace all captain IDs with starshipIDs to simplify downstream parsing:
+replace all captain IDs with starship IDs to simplify downstream parsing:
 ```
-$STARFISHDIR/aux/searchReplace.pl --strict -i regionFinder/macpha6_tyr_vs_YRsuperfams_besthits.txt -r regionFinder/macpha6.cap2ship.txt > regionFinder/macpha6_elements_vs_YRsuperfams_besthits.txt
+grep -P '\tcap\t' elementFinder/macpha6.elements.bed | cut -f4,7 > elementFinder/macpha6.cap2ship.txt
+$STARFISHDIR/aux/searchReplace.pl --strict -i elementFinder/macpha6_tyr_vs_YRsuperfams_besthits.txt -r elementFinder/macpha6.cap2ship.txt > elementFinder/macpha6_elements_vs_YRsuperfams_besthits.txt
+```
 
-group all candidate captains into naves using ```mmseqs2 easy-cluster``` with a very permissive 50% percent ID/ 25% coverage threshold:
+now group all *Starships* into naves using ```mmseqs2 easy-cluster``` on the captain sequences with a very permissive 50% percent ID/ 25% coverage threshold:
 ```
-mmseqs easy-cluster geneFinder/macpha6_tyr.filt_intersect.fas regionFinder/macpha6_tyr regionFinder/ --threads 2 --min-seq-id 0.5 -c 0.25 --alignment-mode 3 --cov-mode 0 --cluster-reassign
-$STARFISHDIR/aux/mmseqs2mclFormat.pl -i regionFinder/macpha6_tyr_cluster.tsv -g navis -o regionFinder/
+mmseqs easy-cluster geneFinder/macpha6_tyr.filt_intersect.fas elementFinder/macpha6_tyr elementFinder/ --threads 2 --min-seq-id 0.5 -c 0.25 --alignment-mode 3 --cov-mode 0 --cluster-reassign
+$STARFISHDIR/aux/mmseqs2mclFormat.pl -i elementFinder/macpha6_tyr_cluster.tsv -g navis -o elementFinder/
 ```
 
 use ```sourmash``` and ```mcl``` to group all elements into haplotypes based on pairwise k-mer similarities of element nucleotide sequences:
 ```
-starfish sim -m element -t nucl -b elementFinder/macpha6.elements.bed -x macpha6 -o regionFinder/ -a ome2assembly.txt
-starfish group -m mcl -s regionFinder/macpha6.element.nucl.sim -i hap -o regionFinder/ -t 0.05
+starfish sim -m element -t nucl -b elementFinder/macpha6.elements.bed -x macpha6 -o elementFinder/ -a ome2assembly.txt
+starfish group -m mcl -s elementFinder/macpha6.element.nucl.sim -i hap -o elementFinder/ -t 0.05
 ```
 
-replace captain IDs with element IDs in the captain groups file:
+replace captain IDs with starship IDs in the naves file:
 ```
-$STARFISHDIR/aux/searchReplace.pl -i regionFinder/macpha6_tyr_cluster.mcl -r regionFinder/macpha6.cap2ship.txt > regionFinder/macpha6.element_cluster.mcl
+$STARFISHDIR/aux/searchReplace.pl -i elementFinder/macpha6_tyr_cluster.mcl -r elementFinder/macpha6.cap2ship.txt > elementFinder/macpha6.element_cluster.mcl
 ```
 
-merge captain navis with element haplotype to create a navis-haplotype labels for each element:
+merge navis with haplotype to create a navis-haplotype label for each *Starship*:
 ```
-$STARFISHDIR/aux/mergeGroupfiles.pl -t regionFinder/macpha6.element_cluster.mcl -q regionFinder/macpha6.element.nucl.I1.5.mcl > regionFinder/macpha6.element.navis-hap.mcl
+$STARFISHDIR/aux/mergeGroupfiles.pl -t elementFinder/macpha6.element_cluster.mcl -q elementFinder/macpha6.element.nucl.I1.5.mcl > elementFinder/macpha6.element.navis-hap.mcl
 ```
 
 convert mcl to gene2og format to simplify downstream parsing:
 ```
-awk '{ for (i = 2; i <= NF; i++) print $i"\t"$1 }' regionFinder/macpha6.element.navis-hap.mcl > regionFinder/macpha6.element.navis-hap.txt
+awk '{ for (i = 2; i <= NF; i++) print $i"\t"$1 }' elementFinder/macpha6.element.navis-hap.mcl > elementFinder/macpha6.element.navis-hap.txt
 ```
 
-now add the navis-haplotype into .feat file:
+now add the family and navis-haplotype into to the element.feat file to consolidate metadata:
 ```
-join -t$'\t' -1 1 -2 2 <(sort -t$'\t' -k1,1 /staging/gluckthaler/aspfis20/haplotype/aspfis20_nav-hap.txt | grep -P '_e|_s') <(sort -t$'\t' -k2,2 elementFinderR2/aspfis20_extend.elements.feat) | awk -F'\t' '{print}' > elementFinderR2/aspfis20_extend.elements.temp.feat
+join -t$'\t' -1 1 -2 2 <(sort -t$'\t' -k1,1 elementFinder/macpha6.element.navis-hap.txt | grep -P '_e|_s') <(sort -t$'\t' -k2,2 elementFinder/macpha6.elements.feat) | awk -F'\t' '{print}' > elementFinder/macpha6.elements.temp.feat
+echo -e "#elementID\tfamilyID\tnavisHapID\tcontigID\tcaptainID\telementBegin\telementEnd\telementLength\tstrand\tboundaryType\temptySiteID\temptyContig\temptyBegin\temptyEnd\temptySeq\tupDR\tdownDR\tDRedit\tupTIR\tdownTIR\tTIRedit\tnestedInside\tcontainNested" > elementFinder/macpha6.elements.ann.feat
+join -t$'\t' -1 1 -2 1 <(sort -t$'\t' -k1,1 elementFinder/macpha6_elements_vs_YRsuperfams_besthits.txt | grep -P '_e|_s' | cut -f1,2) <(sort -t$'\t' -k1,1 elementFinder/macpha6.elements.temp.feat) | awk -F'\t' '{print}' >> elementFinder/macpha6.elements.ann.feat
 ```
 
-# now combine starship family into .feat file
-echo -e "#elementID\tfamilyID\tnavisHapID\tcontigID\tcaptainID\telementBegin\telementEnd\telementLength\tstrand\tboundaryType\temptySiteID\temptyContig\temptyBegin\temptyEnd\temptySeq\tupDR\tdownDR\tDRedit\tupTIR\tdownTIR\tTIRedit\tnestedInside\tcontainNested" > elementFinderR2/aspfis20_extend.elements.ann.feat
-join -t$'\t' -1 1 -2 1 <(sort -t$'\t' -k1,1 captain/aspfis20_elements_vs_YRsuperfams_besthits.txt | grep -P '_e|_s' | cut -f1,2) <(sort -t$'\t' -k1,1 elementFinderR2/aspfis20_extend.elements.temp.feat) | awk -F'\t' '{print}' >> elementFinderR2/aspfis20_extend.elements.ann.feat
-
-awk -v patterns="$(cat aspfis20_refElements.ids)" 'BEGIN { split(patterns, a, "\n"); for (i in a) b[a[i]] = 1 } $1 in b' aspfis20_extend.elements.ann.feat | cut -f1,2
- 
-
-
-
-Quality control: 
-it is strongly recommended to visually inspect the alignments of each element against its 'best' insertion site to manually filter out false positives. In our experience, false positives typically occur when an element is inserted into another transposable element (which makes it difficult to recover a 'true' insertion site) or when the empty site associated with an element is located on a very short contig, in which case there we are less confident about whether it is truly homologous to the flanking regions of the element. Any low confidence elements identified through manual inspection can be removed from further analysis. 
+A note on quality control: 
+it is **strongly** recommended to visually inspect the alignments of each element against its 'best' insertion site to manually filter out false positives. In our experience, false positives typically occur when an element is inserted into another transposable element (which makes it difficult to recover a 'true' insertion site) or when the empty site associated with an element is located on a very short contig, in which case there we are less confident about whether it is truly homologous to the flanking regions of the element. Any low confidence elements identified through manual inspection can be removed from further analysis. 
 
 Examples of false positives:
 
@@ -284,9 +279,9 @@ starfish pair-viz -m all -t empty -T 2 -A nucmer -a ome2assembly.txt -b elementF
 
 ## Region finder module
 
-The final step of a ```starfish``` analysis involves situating elements and insertion sites into homologous genomic regions so we know which insertions are shared across individuals or not. This allows us to not only genotype specific sites and regions for specific element insertions across multiple individuals, but to identify distinct copies of a given element that is present across multiple sites within a population. In this procedure, we leverage two types of orthologous relationships: between elements (which allows us to genotype the presence/absence of specific elements at specific sites) and between all genes across all genomes (which allows us to genotype specific regions). Regions will automatically be genotyped as either an “empty” haplotype, if orthogroups from the upstream element flank are adjacent to orthogroups from the downstream element flank; a “fragmented” haplotype if it contains a Starship-associated orthogroups;l or as an "element" haplotype if it contains at least 1 element insertion.
+The final step of a ```starfish``` analysis involves situating elements and insertion sites into genomic regions so we know which insertions are shared across individuals or not. This allows us to not only genotype specific element insertions across multiple individuals in a unified fashion, but to identify different copies of a given element that is present across multiple sites within a population. In this procedure, we leverage two types of orthologous relationships: navis-haplotype relationships between elements (which allows us to genotype the presence/absence of specific elements at specific sites) and ortholog relationships between all genes across all genomes (which allows us to identify homologous genomic regions). For a given region, an individual will automatically be genotyped as either an “empty” haplotype, if orthogroups from the upstream element flank are adjacent to orthogroups from the downstream element flank; a “fragmented” haplotype if it contains a *Starship*-associated orthogroups; or as an "element" haplotype if it contains at least 1 element insertion. If a specific region can't be found in a given individual, that individual will not receive a genotype. 
 
-We use ortholog information from the eggnog mapper analysis to group all genes into ortholog groups since this is just a quick analysis. We would otherwise recommend running a more comprehensive analysis, like orthofinder or mmseqs, because not all genes are necessarily assigned to an eggnog orthogroup.
+We use ortholog information from the eggnog mapper analysis to group all genes into ortholog groups since this is just a quick analysis. We would otherwise recommend running a more comprehensive analysis, like [Orthofinder](https://github.com/davidemms/OrthoFinder), [mmseqs](https://github.com/soedinglab/MMseqs2), or [Pangloss](https://github.com/chmccarthy/Pangloss) because not all genes will be assigned to an emapper orthogroup and emapper orthogroups typically do not provide fine-grained information.
 
 create a dedicated directory for good housekeeping:
 ```
@@ -298,7 +293,7 @@ create a file with tyrs that are not found in any elements (this will let us ass
 grep -f <(comm -23 <(cut -f1 geneFinder/macpha6_tyr.filt_intersect.ids | sort) <(grep -P '\tcap\t|\ttyr\t' elementFinder/macpha6.elements.bed | cut -f4| sort)) geneFinder/macpha6.tyr.bed > regionFinder/unaffiliated_tyrs.bed
 ```
 
-you can increase confidence our assignment of region homology by only looking at gene orthogroups with low copy numbers (controlled by ```-c```) missing from few genomes (controlled by ```-a```). This ensures that the orthogroups used to group regions into homologous regions are more unique, which improves our ability to identify homology between regions:
+you can increase confidence the determinination of region homology by only looking at gene orthogroups with low copy numbers (controlled by ```-c```) missing from few genomes (controlled by ```-a```). This ensures that the orthogroups used to group regions into homologous regions are more unique, which improves our ability to identify homology between regions:
 ```
 $STARFISHDIR/aux/filterOG.pl -O ann/macph6.gene2og.mcl -a 1 -c 5 -o ann/
 ```
@@ -307,17 +302,17 @@ it is more useful to play around with copy number thresholds than with genome ab
 
 now, dereplicate your data to identify independently segregating element insertions:
 ```
-starfish dereplicate -e regionFinder/macpha6.element.navis-hap.mcl -t regionFinder/unaffiliated_tyrs.bed -F elementFinder/macpha6.elements.feat -S elementFinder/macpha6.elements.named.stats -O ann/macph6.gene2og.a1.c5.txt -g ome2gff.txt -x macpha6 -o regionFinder/ --flanking 3
+starfish dereplicate -e elementFinder/macpha6.element.navis-hap.mcl -t regionFinder/unaffiliated_tyrs.bed -F elementFinder/macpha6.elements.feat -S elementFinder/macpha6.elements.named.stats -O ann/macph6.gene2og.a1.c5.txt -g ome2gff.txt -x macpha6 -o regionFinder/ --flanking 3 --mismatching 1
 ```
 
-we would normally recommend going with the default ```--flanking 6``` but because the *Defiant* insertion in this example dataset is in a gene-sparse region, it can only be recovered with ```---flanking 3```
+the ```--flanking``` option controls how many ortholog groups on each flanking side of an element insertion are used to determine region homology: the higher this value, the more strict the criteria for determining homology. the ```--mismatching``` option controls how many mismatches are permitted when grouping flanking regions between individuals into the same homologous genomic region: the lower this value, the more strict the criteria for determining homology. We would normally recommend going with the default ```--flanking 6``` and ```--mismatching 1```; however, because the *Defiant* insertion in this example dataset is in a gene-sparse region, it can only be recovered with ```--flanking 3``` since fewer than 6 ortholog groups are present in the flanking regions around its insertion. 
 
 a lot of information will be printed to STDOUT, but somewhere in there you should see:
 ```
 found 5 regions with at least 1 cross-referenced element-insertion site pair
 ```
 
-element haplotypes consist of predicted mobile element sequences. Empty haplotypes consist of a contiguous sequence formed by the flanking regions of an element. Fragmented haplotypes consist of a non-empty sequence flanked by the flanking regions of an element but missing a predicted element. Coordinates of predicted insertion sites from the Element Finder module are cross referenced with empty and fragmented haplotypes and are considered to be 'verified' if their coordinates overlap, since they now have two independent lines of evidence supporting their designation as a bonafide insertion site. 
+element haplotypes consist of predicted mobile element sequences. Empty haplotypes consist of a contiguous sequence formed by the flanking regions of an element. Fragmented haplotypes consist of a non-empty sequence flanked by the flanking regions of an element but missing a predicted element. Coordinates of predicted insertion sites from the Element Finder module are cross referenced with empty and fragmented haplotypes and are considered to be 'verified' if their coordinates overlap, since they now have two independent lines of evidence supporting their designation as a bonafide insertion site: one from the Element Finder module (determined by sequence searching) and one from the Region Finder module (determined by ortholog group matching). 
 
 one of the best pieces of evidence that a starship is real is if you find the same navis-haplotype in at least two different regions because this demonstrates that the navis-haplotype is a single transposing unit. Count the number of regions each navis-haplotype is found in: 
 ```
