@@ -32,9 +32,9 @@ activate the ```starfish``` conda environment:
 conda activate starfish
 ```
 
-The location of several files and auxiliary scripts used for a ```starfish``` analysis will depend on how you installed the program. We need to know the directory where the main ```starfish``` executable is stored in order to find these files. Assuming the ```starfish``` command is in your PATH (which is would be if, for example, you installed ```starfish``` using conda), let's store this directory in a variable:
+The location of several files and auxiliary scripts used for a ```starfish``` analysis will depend on how you installed the program. We need to know the parent directory of where the main ```starfish``` executable is stored in order to find these files. Assuming the ```starfish``` command is in your PATH (which is would be if, for example, you installed ```starfish``` using conda), let's store this directory in a variable:
 ```
-STARFISHDIR=$(dirname -- $(command -v -- starfish))
+STARFISHDIR=$(dirname -- $(command -v -- starfish))/../
 ```
 
 copy the ```starfish``` example data directory to a new test directory (examples/ can be downloaded from the github repo):
