@@ -32,7 +32,7 @@ activate the ```starfish``` conda environment:
 conda activate starfish
 ```
 
-The location of several files and auxiliary scripts used for a ```starfish``` analysis will depend on how you installed the program. We need to know the parent directory of where the main ```starfish``` executable is stored in order to find these files. Assuming the ```starfish``` command is in your PATH (which is would be if, for example, you installed ```starfish``` using conda), let's store this directory in a variable:
+The location of several files and auxiliary scripts used for a ```starfish``` analysis will depend on how you installed the program. We need to know the parent directory of the directory where the main ```starfish``` executable is stored in order to find these files. Assuming the ```starfish``` command is in your PATH (which is would be if, for example, you installed ```starfish``` using conda), let's store this directory in a variable:
 ```
 STARFISHDIR=$(dirname -- $(command -v -- starfish))/../
 ```
@@ -49,7 +49,7 @@ realpath assembly/* | perl -pe 's/^(.+?([^\/]+?).fasta)$/\2\t\1/' > ome2assembly
 realpath gff3/* | perl -pe 's/^(.+?([^\/]+?).final.gff3)$/\2\t\1/' > ome2gff.txt
 ```
 
-concatenate all gff3 files into a single file (this concatenated file will be useful for consolidating *de novo* predicted genes with existing gene annotations):
+concatenate all gff3 files into a single file (this concatenated file will be useful for consolidating *de novo* predicted genes with existing gene annotations, if desired):
 ```
 cat gff3/*.gff3 > macpha6.gff3
 ```
@@ -87,6 +87,8 @@ convert to .mcl format (helps with downstream text parsing):
 ```
 $STARFISHDIR/aux/geneOG2mclFormat.pl -i ann/macph6.gene2og.txt -o ann/
 ```
+
+**important!** we are using precalculated emapper ortholog groups here purely out of convenience. If you have or plan to generate higher quality ortholog groups (e.g., through [Orthofinder](https://github.com/davidemms/OrthoFinder) or [Pangloss](https://github.com/chmccarthy/Pangloss)), we seriously recommend you use those instead of emapper ortholog groups. The output of these programs should already be in the required mcl tsv format, where the first column is the ortholog group ID, and each subsequent column contains a member of that ortholog group.
 
 ## Gene finder module
 
@@ -176,12 +178,66 @@ found 2 captains with DR boundaries and 5 captains with DR-TIR boundaries out of
 
 now we use ```starfish summarize``` to consolidate the output from ```starfish insert``` and ```starfish flank```. A single 'best' boundary will be selected for each captain such that each captain is associated with at most one pair of boundaries that now define the full length  element. A final .bed file containing these elements, along with any annotated genes that fall within their boundaries will be printed out (if gffs are provided). Note that the boundaries of the elements are identified as distinct features in the .bed file whose feature IDs follow custom naming conventions. If they are a boundary that only has support from ```starfish insert``, their feature ID will be written as <associated captain ID>|<associated contig ID with empty site>|<upstream / downstream>. If they are a boundary that has support from both ```starfish insert`` and ```starfish flank```, their featureID is written as <associated captain ID>|<DR / TIR>|<upstream / downstream>. Each insertion site previously identified using ```starfish insert``` will be assigned a unique ID and this information will be printed to a new .stats file. A .feat file containing useful element metadata will be output, along with a .fna file containing the nucleotide sequences of the elements
 
-note that rarely, two captains may be located opposite each other such that they are each associated with an element that completely overlaps the other e.g., (>------------<). This results in two completely overlapping elements, and without further information, it is impossible to tell which of the captains is the 'true' captain. Warnings of overlapping elements will be printed to STDERR and its up to the user to manually inspect these elements and chose a single captain if they want to. 
+note that rarely, two captains may be located opposite each other such that they are each associated with an element that completely overlaps the other e.g., (captain>---cargo---<captain). This results in two completely overlapping elements, and without further information, it is impossible to tell which of the captains is the 'true' captain. Warnings of overlapping elements will be printed to STDERR and its up to the user to manually inspect these elements and chose a single captain. Manually annotating the direct repeats can sometimes help in determining which is the true captain.
 ```
 starfish summarize -a ome2assembly.txt -b elementFinder/macpha6.flank.bed -x macpha6 -o elementFinder/ -S elementFinder/macpha6.insert.stats -f elementFinder/macpha6.flank.singleDR.stats -g ome2consolidatedGFF.txt -A ann/macph6.gene2emap.txt -t geneFinder/macpha6_tyr.filt_intersect.ids 
 ```
 
-it is strongly recommended to visually inspect the alignments of each element against its 'best' insertion site to manually filter out false positives. In our experience, false positives typically occur when an element is inserted into another transposable element (which makes it difficult to recover a 'true' insertion site) or when the empty site associated with an element is located on a very short contig, in which case there we are less confident about whether it is truly homologous to the flanking regions of the element. 
+once elements have been predicted, we can begin assigning them to families, naves and haplotypes. *Starships* are currently classified into 11 phylogenetic families that are named after the first element in that family to be described [Gluck-Thaler and Vogan 2024](https://academic.oup.com/nar/article/52/10/5496/7660083). Membership to a family is determined based on similarity to HMM profiles of YR reference sequences: [YRsuperfams.p1-512.hmm](https://github.com/egluckthaler/starfish/blob/main/db/YRsuperfams.p1-512.hmm). Each family is further subdivided into element “naves” (“navis”, singular; latin for “ship”) based on orthology relationships between captain YRs. Naves are typically calculated on the fly using either Orthofinder or ```mmseqs easy-cluster```. Elements from the same navis typically have the same target site, although may carry different cargo. It is therefore useful to further group *Starships* into 'haplotypes' based on pairwise k-mer or sequence-based similarities between their cargo sequences (see ```starfish sim``` and ```starfish group```). This lets you distinguish between elements piloted by closely related captains but that carry different cargo. Here, we use a combination of captain naves and cargo haplotypes to group elements by "navis-haplotype" combinations that represent distinct types of *Starships*. 
+
+first, assign all *Starships* to a family by searching the candidate captain sequences against the reference captain HMM profile database and identifying the best profile hit to each sequence: 
+```
+hmmsearch --noali --notextw -E 0.001 --max --cpu 12 --tblout regionFinder/macpha6_tyr_vs_YRsuperfams.out $STARFISHDIR/db/YRsuperfams.p1-512.hmm geneFinder/macpha6_tyr.filt_intersect.fas
+perl -p -e 's/ +/\t/g' regionFinder/macpha6_tyr_vs_YRsuperfams.out | cut -f1,3,5 | grep -v '#' | sort -k3,3g | awk '!x[$1]++' > regionFinder/macpha6_tyr_vs_YRsuperfams_besthits.txt
+```
+
+replace all captain IDs with starshipIDs to simplify downstream parsing:
+```
+$STARFISHDIR/aux/searchReplace.pl --strict -i regionFinder/macpha6_tyr_vs_YRsuperfams_besthits.txt -r regionFinder/macpha6.cap2ship.txt > regionFinder/macpha6_elements_vs_YRsuperfams_besthits.txt
+
+group all candidate captains into naves using ```mmseqs2 easy-cluster``` with a very permissive 50% percent ID/ 25% coverage threshold:
+```
+mmseqs easy-cluster geneFinder/macpha6_tyr.filt_intersect.fas regionFinder/macpha6_tyr regionFinder/ --threads 2 --min-seq-id 0.5 -c 0.25 --alignment-mode 3 --cov-mode 0 --cluster-reassign
+$STARFISHDIR/aux/mmseqs2mclFormat.pl -i regionFinder/macpha6_tyr_cluster.tsv -g navis -o regionFinder/
+```
+
+use ```sourmash``` and ```mcl``` to group all elements into haplotypes based on pairwise k-mer similarities of element nucleotide sequences:
+```
+starfish sim -m element -t nucl -b elementFinder/macpha6.elements.bed -x macpha6 -o regionFinder/ -a ome2assembly.txt
+starfish group -m mcl -s regionFinder/macpha6.element.nucl.sim -i hap -o regionFinder/ -t 0.05
+```
+
+replace captain IDs with element IDs in the captain groups file:
+```
+$STARFISHDIR/aux/searchReplace.pl -i regionFinder/macpha6_tyr_cluster.mcl -r regionFinder/macpha6.cap2ship.txt > regionFinder/macpha6.element_cluster.mcl
+```
+
+merge captain navis with element haplotype to create a navis-haplotype labels for each element:
+```
+$STARFISHDIR/aux/mergeGroupfiles.pl -t regionFinder/macpha6.element_cluster.mcl -q regionFinder/macpha6.element.nucl.I1.5.mcl > regionFinder/macpha6.element.navis-hap.mcl
+```
+
+convert mcl to gene2og format to simplify downstream parsing:
+```
+awk '{ for (i = 2; i <= NF; i++) print $i"\t"$1 }' regionFinder/macpha6.element.navis-hap.mcl > regionFinder/macpha6.element.navis-hap.txt
+```
+
+now add the navis-haplotype into .feat file:
+```
+join -t$'\t' -1 1 -2 2 <(sort -t$'\t' -k1,1 /staging/gluckthaler/aspfis20/haplotype/aspfis20_nav-hap.txt | grep -P '_e|_s') <(sort -t$'\t' -k2,2 elementFinderR2/aspfis20_extend.elements.feat) | awk -F'\t' '{print}' > elementFinderR2/aspfis20_extend.elements.temp.feat
+```
+
+# now combine starship family into .feat file
+echo -e "#elementID\tfamilyID\tnavisHapID\tcontigID\tcaptainID\telementBegin\telementEnd\telementLength\tstrand\tboundaryType\temptySiteID\temptyContig\temptyBegin\temptyEnd\temptySeq\tupDR\tdownDR\tDRedit\tupTIR\tdownTIR\tTIRedit\tnestedInside\tcontainNested" > elementFinderR2/aspfis20_extend.elements.ann.feat
+join -t$'\t' -1 1 -2 1 <(sort -t$'\t' -k1,1 captain/aspfis20_elements_vs_YRsuperfams_besthits.txt | grep -P '_e|_s' | cut -f1,2) <(sort -t$'\t' -k1,1 elementFinderR2/aspfis20_extend.elements.temp.feat) | awk -F'\t' '{print}' >> elementFinderR2/aspfis20_extend.elements.ann.feat
+
+awk -v patterns="$(cat aspfis20_refElements.ids)" 'BEGIN { split(patterns, a, "\n"); for (i in a) b[a[i]] = 1 } $1 in b' aspfis20_extend.elements.ann.feat | cut -f1,2
+ 
+
+
+
+Quality control: 
+it is strongly recommended to visually inspect the alignments of each element against its 'best' insertion site to manually filter out false positives. In our experience, false positives typically occur when an element is inserted into another transposable element (which makes it difficult to recover a 'true' insertion site) or when the empty site associated with an element is located on a very short contig, in which case there we are less confident about whether it is truly homologous to the flanking regions of the element. Any low confidence elements identified through manual inspection can be removed from further analysis. 
 
 Examples of false positives:
 
@@ -203,7 +259,7 @@ Examples of false positives:
   src="https://github.com/egluckthaler/starfish/blob/main/assets/false_positive_insertion5.png"
   style="display: left; margin: 0 auto; max-width: 50px">
 
-An example of a true positive:
+A beautiful example of a true positive:
 
 <img
   src="https://github.com/egluckthaler/starfish/blob/main/assets/true_positive_insertion.png"
@@ -230,8 +286,6 @@ starfish pair-viz -m all -t empty -T 2 -A nucmer -a ome2assembly.txt -b elementF
 
 The final step of a ```starfish``` analysis involves situating elements and insertion sites into homologous genomic regions so we know which insertions are shared across individuals or not. This allows us to not only genotype specific sites and regions for specific element insertions across multiple individuals, but to identify distinct copies of a given element that is present across multiple sites within a population. In this procedure, we leverage two types of orthologous relationships: between elements (which allows us to genotype the presence/absence of specific elements at specific sites) and between all genes across all genomes (which allows us to genotype specific regions). Regions will automatically be genotyped as either an “empty” haplotype, if orthogroups from the upstream element flank are adjacent to orthogroups from the downstream element flank; a “fragmented” haplotype if it contains a Starship-associated orthogroups;l or as an "element" haplotype if it contains at least 1 element insertion.
 
-You can group elements into 'naves' (latin for ship, 'navis' singular) based solely on the orthology of their captains. However, since captains from the same navis often have different cargo haplotypes, we recommend using a combination of captain naves and cargo haplotypes to group elements by "navis:haplotype" combinations. 
-
 We use ortholog information from the eggnog mapper analysis to group all genes into ortholog groups since this is just a quick analysis. We would otherwise recommend running a more comprehensive analysis, like orthofinder or mmseqs, because not all genes are necessarily assigned to an eggnog orthogroup.
 
 create a dedicated directory for good housekeeping:
@@ -239,36 +293,12 @@ create a dedicated directory for good housekeeping:
 mkdir regionFinder
 ```
 
-group all tyrs into naves using ```mmseqs2 easy-clust``` with a very permissive 50% percent ID/ 25% coverage threshold (naves with only a single member will automatically be assigned the prefix 'sng'):
-```
-mmseqs easy-cluster geneFinder/macpha6_tyr.filt_intersect.fas regionFinder/macpha6_tyr regionFinder/ --threads 2 --min-seq-id 0.5 -c 0.25 --alignment-mode 3 --cov-mode 0 --cluster-reassign
-$STARFISHDIR/aux/mmseqs2mclFormat.pl -i regionFinder/macpha6_tyr_cluster.tsv -g navis -o regionFinder/
-```
-
-use ```sourmash``` and ```mcl``` to group all elements into haplotypes based on pairwise k-mer similarities across entire elements:
-```
-starfish sim -m element -t nucl -b elementFinder/macpha6.elements.bed -x macpha6 -o regionFinder/ -a ome2assembly.txt
-starfish group -m mcl -s regionFinder/macpha6.element.nucl.sim -i hap -o regionFinder/ -t 0.05
-```
-
-replace captainIDs with elementIDs in the captain groups file:
-```
-grep -P '\tcap\t' elementFinder/macpha6.elements.bed | cut -f4,7 > regionFinder/macpha6.cap2ship.txt
-$STARFISHDIR/aux/searchReplace.pl -i regionFinder/macpha6_tyr_cluster.mcl -r regionFinder/macpha6.cap2ship.txt > regionFinder/macpha6.element_cluster.mcl
-```
-
-merge captain family with element haplotype info to create a navis:haplotype labels for each element:
-```
-$STARFISHDIR/aux/mergeGroupfiles.pl -t regionFinder/macpha6.element_cluster.mcl -q regionFinder/macpha6.element.nucl.I1.5.mcl > regionFinder/macpha6.element.navis-hap.mcl
-```
-
 create a file with tyrs that are not found in any elements (this will let us assign them to fragmented haplotypes in the ```dereplicate``` analysis, which can be helpful if annotating 'dead' or 'derelict' element copies):
 ```
 grep -f <(comm -23 <(cut -f1 geneFinder/macpha6_tyr.filt_intersect.ids | sort) <(grep -P '\tcap\t|\ttyr\t' elementFinder/macpha6.elements.bed | cut -f4| sort)) geneFinder/macpha6.tyr.bed > regionFinder/unaffiliated_tyrs.bed
 ```
 
-you can increase confidence our assignment of region homology by only looking at gene orthogroups with low copy numbers missing from few genomes (ensures that the orthogroups used to group regions into homologous regions are more unique):
-
+you can increase confidence our assignment of region homology by only looking at gene orthogroups with low copy numbers (controlled by ```-c```) missing from few genomes (controlled by ```-a```). This ensures that the orthogroups used to group regions into homologous regions are more unique, which improves our ability to identify homology between regions:
 ```
 $STARFISHDIR/aux/filterOG.pl -O ann/macph6.gene2og.mcl -a 1 -c 5 -o ann/
 ```
