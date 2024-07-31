@@ -111,7 +111,7 @@ you should observe the following printed output:
 found 1 new tyr genes and 9 tyr genes that overlap with 11 existing genes
 ```
 
-all of the data associated with the newly predicted genes will have the suffix ```filt_intersect``` if a gff of existing gene annotations was provided, or the suffix ```filt``` if a gff was not provided. 
+all of the final output files associated with the newly predicted genes will have the suffix ```filt_intersect``` if a gff of existing gene annotations was provided and if new genes were de novo annotated. If a gff was not provided or if no new genes were de novo annotated, the final output files will have the suffix ```filt```. If .filt_intersect files were output, use those file moving forward; otherwise, use the .filt files.
 
 Now consolidate the newly predicted gene coordinates with the existing concatenated gff3:
 ```
