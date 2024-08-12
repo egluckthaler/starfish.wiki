@@ -166,7 +166,12 @@ found element boundaries and insertion sites for 7 tyr captains out of 10 input 
 
 a insert.bed file containing the boundaries of candidate elements will be output, along with a .stats file that contains data on the insertion sites associated with each boundary prediction. These are intermediate files that you do not have to look at, but are good to have for record keeping and used for some downstream analyses. Since the upstream sequences of tyrs are searched against multiple genomes, there will likely be multiple candidate boundaries and insertion sites per tyr, many of which will be filtered out at later steps.
 
-search for flanking direct repeats (DRs) and terminal inverted repeats (TIRs) around each predicted boundary associated with the captain tyrs. The identification of DRs and TIRs will help us decide which boundaries are more likely (i.e., better) than others, since we would expect for at least a DR to be present at the 'true' boundary:
+although we haven't tested it for this tutorial, you can iteratively use the output for ```starfish insert``` as the input for another execution of ```starfish insert``` using different parameters. In subsequent executions of ```starfish insert```, only candidate tyrs that do NOT already have a predicted boundary will be searched with the new parameters. This enables you to explore parameter space and maximize the number of boundaries found for each tyr. We recommend modifying the --pid parameter, which controls the minimum percent identity of alignments in blastn and nucmer; the --hsp parameter, which controls the minimum alignment length for blastn and nucmer; the --upstream and --downstream parameters, which control the distances to boundary edges from BLAST hits. For example, if you were comparing more distantly related species, you might consider decreasing the --pid and --hsp values. Increasing --upstream and --downstream might be well suited for recovering elements from hard to align regions that do not have clean insertion sites. 
+```
+starfish insert -T 2 -a ome2assembly.txt -d blastdb/macpha6.assemblies -b elementFinder/macpha6.insert.bed -i tyr -x macpha6_round2 -o elementFinder/ --pid 80 --hsp 750
+```
+
+now search for flanking direct repeats (DRs) and terminal inverted repeats (TIRs) around each predicted boundary associated with the captain tyrs. The identification of DRs and TIRs will help us decide which boundaries are more likely (i.e., better) than others, since we would expect for at least a DR to be present at the 'true' boundary:
 ```
 starfish flank -a ome2assembly.txt -b elementFinder/macpha6.insert.bed -x macpha6 -o elementFinder/
 ```
@@ -181,6 +186,17 @@ now we use ```starfish summarize``` to consolidate the output from ```starfish i
 note that rarely, two captains may be located opposite each other such that they are each associated with an element that completely overlaps the other e.g., (captain>---cargo---<captain). This results in two completely overlapping elements, and without further information, it is impossible to tell which of the captains is the 'true' captain. Warnings of overlapping elements will be printed to STDERR and its up to the user to manually inspect these elements and chose a single captain. Manually annotating the direct repeats can sometimes help in determining which is the true captain.
 ```
 starfish summarize -a ome2assembly.txt -b elementFinder/macpha6.flank.bed -x macpha6 -o elementFinder/ -S elementFinder/macpha6.insert.stats -f elementFinder/macpha6.flank.singleDR.stats -g ome2consolidatedGFF.txt -A ann/macph6.gene2emap.txt -t geneFinder/macpha6_tyr.filt_intersect.ids 
+```
+
+If you want to add colors to specific features of interest in the BED file for visualization purposes with genome browswers, you can use the following awk one-liner;
+```
+awk '{
+    if ($4 ~ /DR/) print $0 "\t255,255,0";        # Yellow for 'DR' in column 4
+    else if ($4 ~ /TIR/) print $0 "\t255,165,0";  # Orange for 'TIR' in column 4
+    else if ($5 ~ /tyr|cap/) print $0 "\t255,0,0"; # Red for 'tyr' or 'cap' in column 5
+    else if ($5 != ".") print $0 "\t128,0,128";   # Purple if column 5 is not '.'
+    else print $0 "\t169,169,169";                # Dark gray otherwise
+}' macpha6.elements.bed > macpha6.elements.color.bed
 ```
 
 once elements have been predicted, we can begin assigning them to families, naves and haplotypes. *Starships* are currently classified into 11 phylogenetic families that are named after the first element in that family to be described [Gluck-Thaler and Vogan 2024](https://academic.oup.com/nar/article/52/10/5496/7660083). Membership to a family is determined based on similarity to HMM profiles of YR reference sequences: [YRsuperfams.p1-512.hmm](https://github.com/egluckthaler/starfish/blob/main/db/YRsuperfams.p1-512.hmm). Each family is further subdivided into element “naves” (“navis”, singular; latin for “ship”) based on orthology relationships between captain YRs. Naves are typically calculated on the fly using either ```Orthofinder``` or ```mmseqs easy-cluster```. Elements from the same navis typically have the same target site, although may carry different cargo. It is therefore useful to further group *Starships* into 'haplotypes' based on pairwise k-mer or sequence-based similarities between their cargo sequences (see ```starfish sim``` and ```starfish group```). This lets you distinguish between elements piloted by closely related captains but that carry different cargo. Here, we use a combination of captain naves and cargo haplotypes to group elements by "navis-haplotype" combinations that represent distinct types of *Starships*. 
