@@ -30,6 +30,11 @@ make sure this environment is activated anytime you want to use starfish:
 conda activate starfish
 ```
 
+update regularly to ensure you are using the latest version:
+```
+conda update -c egluckthaler starfish
+```
+
 ### Option 2: pull apptainer i.e., singularity image (works on all machines)
 
 using apptainer:
