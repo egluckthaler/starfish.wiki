@@ -60,6 +60,7 @@ mkdir blastdb
 cut -f2 ome2assembly.txt | xargs cat > blastdb/macpha6.assemblies.fna
 makeblastdb -in blastdb/macpha6.assemblies.fna -out blastdb/macpha6.assemblies -parse_seqids -dbtype nucl
 ```
+Note that if you are annotating *Starships* on a per-genome level, the focal genome must be included in the blast database
 
 calculate %GC content across all genomes (useful for visualizing elements later):
 ```
