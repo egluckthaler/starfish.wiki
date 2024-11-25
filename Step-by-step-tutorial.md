@@ -14,7 +14,7 @@
 ```starfish``` is organized into three main modules: Gene finder, Element finder, and Region finder. Each has dedicated commands that are typically run sequentially. Auxiliary commands that provide additional utilities and generate visualizations are also available through the commandline. Several useful stand-alone scripts are located in the `$STARFISHDIR/aux/` directory. 
 
 <img
-  src="https://github.com/egluckthaler/starfish/blob/main/assets/starfishWorkflow.png"
+  src="https://github.com/egluckthaler/starfish/blob/main/assets/starfishWorkflow_v1.1.png"
   style="display: center; margin: 0 auto; max-width: 400px">
 
 We have provided example data from [Gluck-Thaler et al. 2022](https://academic.oup.com/mbe/article/39/5/msac109/6588634) to illustrate a step-by-step analysis. These data consist of 6 *Starship Voyager* (belonging to the Voyager-family) and 1 *Starship Defiant* (belonging to the Prometheus-family) insertions found in 6 *Macrophomina phaseolina* genomes. To complete the tutorial, you must have [installed starfish on your machine](https://github.com/egluckthaler/starfish/wiki/Installation). The tutorial takes ~25 min with 2 processors. Many commands produce checkpoint files that are useful for restarting an interrupted analysis. Simply remove these .checkpoint files to start an analysis from scratch. 
