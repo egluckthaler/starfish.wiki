@@ -172,21 +172,11 @@ although we haven't tested it for this tutorial, you can iteratively use the out
 starfish insert -T 2 -a ome2assembly.txt -d blastdb/macpha6.assemblies -b elementFinder/macpha6.insert.bed -i tyr -x macpha6_round2 -o elementFinder/ --pid 80 --hsp 750
 ```
 
-now search for flanking direct repeats (DRs) and terminal inverted repeats (TIRs) around each predicted boundary associated with the captain tyrs. The identification of DRs and TIRs will help us decide which boundaries are more likely (i.e., better) than others, since we would expect for at least a DR to be present at the 'true' boundary:
-```
-starfish flank -a ome2assembly.txt -b elementFinder/macpha6.insert.bed -x macpha6 -o elementFinder/
-```
+now we use ```starfish summarize``` to consolidate the output from ```starfish insert```. A single 'reference' boundary, based on maximizing the length of flanking sequence alignments between the element and the empty site and on minimizing the distance between the boundary and the captain start site, will be selected for each captain such that each captain is associated with at most one pair of boundaries that now define the full length  element. A final .bed file containing these elements, along with any annotated genes that fall within their boundaries will be printed out (if gffs are provided). Note that the boundaries of the elements are identified as distinct features in the .bed file whose feature IDs follow custom naming conventions. If they are a boundary that has support from ```starfish insert``, their feature ID will be written as <associated captain ID>|<associated contig ID with empty site>|<upstream / downstream>, and their attributes field will contain the fields SEQ, whose value is the sequence of the putative empty site, and ALIGNED, whose value is the total alignment length of flanking sequences in the element vs the empty site associated with this particular boundary. Each insertion site previously identified using ```starfish insert``` will be assigned a unique ID and this information will be printed to a new .stats file. A .feat file containing useful element metadata will be output, along with a .fna file containing the nucleotide sequences of the elements. Note that the headers in the .fna file will have the strand orientation of the element appended to the element ID. 
 
-you should observe the following printed output, along with a flank.bed file that contains information about the DRs and TIRs associated with each predicted boundary (if any):
+Rarely, two captains may be located opposite each other such that they are each associated with an element that completely overlaps the other e.g., (captain>---cargo---<captain). This results in two completely overlapping elements, and without further information, it is impossible to tell which of the captains is the 'true' captain. Warnings of overlapping elements will be printed to STDERR and its up to the user to manually inspect these elements and chose a single captain. Manually annotating the direct repeats can sometimes help in determining which is the true captain.
 ```
-found 2 captains with DR boundaries and 5 captains with DR-TIR boundaries out of 7 input captains with candidate DRs
-```
-
-now we use ```starfish summarize``` to consolidate the output from ```starfish insert``` and ```starfish flank```. A single 'best' boundary will be selected for each captain such that each captain is associated with at most one pair of boundaries that now define the full length  element. A final .bed file containing these elements, along with any annotated genes that fall within their boundaries will be printed out (if gffs are provided). Note that the boundaries of the elements are identified as distinct features in the .bed file whose feature IDs follow custom naming conventions. If they are a boundary that only has support from ```starfish insert``, their feature ID will be written as <associated captain ID>|<associated contig ID with empty site>|<upstream / downstream>. If they are a boundary that has support from both ```starfish insert`` and ```starfish flank```, their featureID is written as <associated captain ID>|<DR / TIR>|<upstream / downstream>. Each insertion site previously identified using ```starfish insert``` will be assigned a unique ID and this information will be printed to a new .stats file. A .feat file containing useful element metadata will be output, along with a .fna file containing the nucleotide sequences of the elements
-
-note that rarely, two captains may be located opposite each other such that they are each associated with an element that completely overlaps the other e.g., (captain>---cargo---<captain). This results in two completely overlapping elements, and without further information, it is impossible to tell which of the captains is the 'true' captain. Warnings of overlapping elements will be printed to STDERR and its up to the user to manually inspect these elements and chose a single captain. Manually annotating the direct repeats can sometimes help in determining which is the true captain.
-```
-starfish summarize -a ome2assembly.txt -b elementFinder/macpha6.flank.bed -x macpha6 -o elementFinder/ -S elementFinder/macpha6.insert.stats -f elementFinder/macpha6.flank.singleDR.stats -g ome2consolidatedGFF.txt -A ann/macph6.gene2emap.txt -t geneFinder/macpha6_tyr.filt_intersect.ids 
+starfish summarize -a ome2assembly.txt -b elementFinder/macpha6.insert.bed -x macpha6 -o elementFinder/ -S elementFinder/macpha6.insert.stats -g ome2consolidatedGFF.txt -A ann/macph6.gene2emap.txt -t geneFinder/macpha6_tyr.filt_intersect.ids 
 ```
 
 If you want to add colors to specific features of interest in the BED file for visualization purposes with genome browswers, you can use the following awk one-liner;
@@ -249,7 +239,7 @@ join -t$'\t' -1 1 -2 1 <(sort -t$'\t' -k1,1 elementFinder/macpha6_elements_vs_YR
 ```
 
 A note on quality control: 
-it is **strongly** recommended to visually inspect the alignments of each element against its 'best' insertion site to manually filter out false positives. In our experience, false positives typically occur when an element is inserted into another transposable element (which makes it difficult to recover a 'true' insertion site) or when the empty site associated with an element is located on a very short contig, in which case there we are less confident about whether it is truly homologous to the flanking regions of the element. Any low confidence elements identified through manual inspection can be removed from further analysis. 
+it is **strongly** recommended to visually inspect the alignments of each element against its 'reference' insertion site to manually filter out false positives. In our experience, false positives typically occur when an element is inserted into another transposable element (which makes it difficult to recover a 'true' insertion site) or when the empty site associated with an element is located on a very short contig, in which case there we are less confident about whether it is truly homologous to the flanking regions of the element. Any low confidence elements identified through manual inspection can be removed from further analysis. 
 
 Examples of false positives:
 
@@ -280,15 +270,13 @@ A beautiful example of a true positive:
 we have simplified the inspection process to enable users to use circos to visualize nucmer alignments of elements and their flanking regions against their empty sites (takes ~2min):
 ```
 mkdir pairViz
-starfish pair-viz -m all -t empty -T 2 -A nucmer -a ome2assembly.txt -b elementFinder/macpha6.elements.bed -f elementFinder/macpha6.flank.singleDR.stats -S elementFinder/macpha6.elements.named.stats -o pairViz/
+starfish pair-viz -m all -t empty -T 2 -A nucmer -a ome2assembly.txt -b elementFinder/macpha6.elements.bed -S elementFinder/macpha6.elements.named.stats -o pairViz/
 ```
 
 #### Summary of key output files
 
 * \*.insert.bed contains coordinates of all predicted element boundaries based on all candidate insertions. 
 * \*.insert.stats contains useful metadata on candidate insertions.
-* \*.flank.bed contains updated coordinates of predicted element boundaries based on where flanking repeats were found. Alternatively, if no flanking repeats were found, it contains the coordinates of the boundaries that give the longest element. 
-* \*.flank.singleDR.stats contains useful metadata on flanking direct repeats.
 * \*.elements.bed contains all captain, boundary, and gene features of predicted elements. 
 * \*.elements.feat contains element metadata. 
 * \*.elements.fna contains element sequences. 
