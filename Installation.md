@@ -35,7 +35,7 @@ update regularly to ensure you are using the latest version:
 conda update -c egluckthaler starfish
 ```
 
-### Option 2: install via mamba (recommended; works on linux machines)
+### Option 2: install via mamba (works on linux machines)
 
 ```
 mamba create -n starfish egluckthaler::starfish
