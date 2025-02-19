@@ -84,7 +84,7 @@ cut -f1,10 ann/*emapper.annotations | grep -v '#' | perl -pe 's/^([^\s]+?)\t([^\
 cut -f1,5 ann/*emapper.annotations | grep -v '#' | perl -pe 's/(^.+?)\t.+,([^,]+)$/\1\t\2/' | perl -pe 's/@/\t/' > ann/macph6.gene2og.txt
 ```
 
-convert to .mcl format (helps with downstream text parsing):
+now, convert to .mcl format (will produce the file macph6.gene2og.mcl, helps with downstream text parsing):
 ```
 $STARFISHDIR/aux/geneOG2mclFormat.pl -i ann/macph6.gene2og.txt -o ann/
 ```
