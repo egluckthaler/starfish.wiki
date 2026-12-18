@@ -1,1 +1,1 @@
-Welcome to the ```starfish``` wiki! Check out the sidebar to navigate to a resource of interest.
+This wiki has moved into the repository: see [docs/](https://github.com/egluckthaler/starfish/tree/main/docs) for [installation](https://github.com/egluckthaler/starfish/blob/main/docs/installation.md), the [manual](https://github.com/egluckthaler/starfish/blob/main/docs/manual.md) and the [step-by-step tutorial](https://github.com/egluckthaler/starfish/blob/main/docs/tutorial.md).
